@@ -1,9 +1,8 @@
-# Use this workspace to collaborate
 workspace:
   id: 984f7ece-3363-4492-8f3d-b95499741484
-
-# All resources in the `postman/` folder are automatically registered in Local View.
-# Point to additional files outside the `postman/` folder to register them individually. Example:
-#localResources:
-#  collections:
-#    - ../tests/E2E Test Collection/
+localResources:
+  specs:
+    - ../postman/specs/recipe-cart-bff.yaml
+resourceNameMappings:
+  specs:
+    - ../postman/specs/recipe-cart-bff.yaml: recipe-cart-bff.yaml
