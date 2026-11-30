@@ -1,8 +1,5 @@
-name: 'Recipe Cart - Local'
+name: Recipe Cart - Local
 values:
   - key: base_url
     value: 'http://localhost:3000'
-    description: 'Base URL for the Next.js dev server'
-  - key: recipe_id
-    value: ''
-    description: 'MongoDB ObjectId of a recipe — auto-set by the Create Recipe afterResponse script'
+    description: Base URL for the Next.js dev server
