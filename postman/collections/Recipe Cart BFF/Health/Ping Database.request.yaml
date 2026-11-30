@@ -1,0 +1,15 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/api/database/ping'
+order: 1000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Database is reachable", function () {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("ping", true);
+      });

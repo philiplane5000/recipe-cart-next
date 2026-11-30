@@ -1,0 +1,7 @@
+$kind: collection
+name: Recipes
+description: |-
+  CRUD operations for the recipes collection (MongoDB-backed).
+
+  Requests follow the BFF route handlers in `src/app/api/recipes/`.
+order: 2000

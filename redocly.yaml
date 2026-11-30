@@ -1,0 +1,9 @@
+extends:
+  - recommended
+
+rules:
+  # Local-only BFF for now; revisit when a license or deployed server exists.
+  info-license: off
+  no-server-example.com: off
+  # Ping and list have no client-error cases.
+  operation-4xx-response: off

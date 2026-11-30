@@ -1,4 +1,13 @@
+import { ObjectId } from 'mongodb';
 import { fetchById, deleteById } from '@/lib/db/recipes';
+
+/**
+ * A malformed id is the caller's mistake (400). Checked here, before the database
+ * call, so the catch blocks below only ever see server failures (500) — otherwise
+ * an outage would be reported as a bad id.
+ */
+const invalidId = (id: string) =>
+  Response.json({ error: `Invalid recipe id: ${id}` }, { status: 400 });
 
 /**
  * Returns a single recipe by its MongoDB document ID
@@ -10,6 +19,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  if (!ObjectId.isValid(id)) return invalidId(id);
 
   try {
     const recipe = await fetchById(id);
@@ -24,7 +34,7 @@ export async function GET(
       reason instanceof Error ? reason.message : 'Unexpected error';
     console.error(message);
 
-    return Response.json({ error: message }, { status: 400 });
+    return Response.json({ error: message }, { status: 500 });
   }
 }
 
@@ -38,6 +48,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  if (!ObjectId.isValid(id)) return invalidId(id);
 
   try {
     const deleted = await deleteById(id);
@@ -52,6 +63,6 @@ export async function DELETE(
       reason instanceof Error ? reason.message : 'Unexpected error';
     console.error(message);
 
-    return Response.json({ error: message }, { status: 400 });
+    return Response.json({ error: message }, { status: 500 });
   }
 }

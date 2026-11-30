@@ -1,0 +1,27 @@
+$kind: http-request
+method: DELETE
+url: '{{base_url}}/api/recipes/:id'
+order: 4000
+pathVariables:
+  - key: id
+    value: '{{recipe_id}}'
+    description: 'MongoDB ObjectId — auto-set by Create Recipe, or paste one manually'
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      // Without an id the URL collapses to /api/recipes and hits the list route,
+      // so stop here with a clear message instead of a confusing test failure.
+      if (!pm.variables.get("recipe_id")) {
+        throw new Error("recipe_id is empty: run Create Recipe first, or set recipe_id in the environment.");
+      }
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status 204 No Content", function () {
+        pm.response.to.have.status(204);
+      });
+      // Clear the env variable after a successful delete
+      if (pm.response.code === 204) {
+        pm.environment.unset("recipe_id");
+      }

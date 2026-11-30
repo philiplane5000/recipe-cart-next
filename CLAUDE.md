@@ -10,6 +10,7 @@ npm run build        # Production build
 npm run lint         # ESLint check
 npm run format       # Prettier write (auto-sorts Tailwind classes)
 npm run format:check # Prettier check without writing
+npm run lint:api     # Redocly lint of the OpenAPI spec (postman/specs/)
 ```
 
 No test runner is configured yet.
@@ -46,6 +47,10 @@ export async function GET(
 ```
 
 MongoDB connection (`src/lib/db/client/`) uses a global singleton in development (HMR-safe) and a fresh client per invocation in production (serverless). The `recipes` collection is typed against `RecipeDocument` in `src/models/recipe/`.
+
+### API Documentation
+
+`postman/specs/recipe-cart-bff.yaml` (OpenAPI 3.1) is the hand-written contract for the BFF routes in `src/app/api/`, and the Postman collection in `postman/collections/Recipe Cart BFF/` exercises it. Any change to a route, the recipe model, normalisation, or validation must update both in the same change. `.claude/rules/api-spec-sync.md` has the full checklist and loads automatically when those paths are edited.
 
 ### UI Component System
 
@@ -84,3 +89,12 @@ The palette (primary, secondary, tertiary, neutral, cream, coral) uses OKLCH val
 ### Internationalisation
 
 A `ClientProviders` wrapper in `src/app/provider.tsx` holds the I18n context. The root layout (`src/app/layout.tsx`) reads the `accept-language` header and sets `dir="rtl"` when appropriate.
+
+### Generated Tooling — Do Not Edit by Hand
+
+These files belong to their generators and are excluded from Prettier. Change them by regenerating, never by editing, or the next regeneration silently reverts the edit:
+
+- `.claude/commands/opsx/`, `.claude/skills/openspec-*/` → `openspec update`
+- `.claude/skills/redocly-*/` → `npx redocly skills --agent claude` (rerun after upgrading `@redocly/cli`)
+
+To change how OpenSpec behaves in this project, edit `openspec/config.yaml` instead.
