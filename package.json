@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "seed": "tsx --env-file=.env --env-file=.env.local src/models/recipe/seedRecipes.ts",
-    "db:validator": "tsx --env-file=.env --env-file-if-exists=.env.local src/models/recipe/schema/installValidator.ts"
+    "db:validator": "tsx --env-file=.env --env-file-if-exists=.env.local src/models/recipe/schema/installValidator.ts",
+    "lint:api": "redocly lint postman/specs/recipe-cart-bff.yaml"
   },
   "dependencies": {
     "lucide-react": "^1.8.0",
@@ -25,6 +26,7 @@
     "tailwind-variants": "^3.2.2"
   },
   "devDependencies": {
+    "@redocly/cli": "^2.86.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "19.2.17",

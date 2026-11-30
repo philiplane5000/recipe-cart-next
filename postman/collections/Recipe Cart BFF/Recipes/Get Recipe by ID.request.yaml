@@ -1,0 +1,33 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/api/recipes/:id'
+order: 3000
+pathVariables:
+  - key: id
+    value: '{{recipe_id}}'
+    description: 'MongoDB ObjectId — auto-set by Create Recipe, or paste one manually'
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      // Without an id the URL collapses to /api/recipes and hits the list route,
+      // so stop here with a clear message instead of a confusing test failure.
+      if (!pm.variables.get("recipe_id")) {
+        throw new Error("recipe_id is empty: run Create Recipe first, or set recipe_id in the environment.");
+      }
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Recipe has required fields", function () {
+        const recipe = pm.response.json();
+        pm.expect(recipe).to.have.property("_id");
+        pm.expect(recipe).to.have.property("name").that.is.a("string");
+        pm.expect(recipe).to.have.property("description").that.is.a("string");
+        pm.expect(recipe).to.have.property("ingredients").that.is.an("array").with.length.above(0);
+        pm.expect(recipe).to.have.property("steps").that.is.an("array").with.length.above(0);
+        pm.expect(recipe).to.have.property("servings").that.is.a("number");
+        pm.expect(recipe).to.have.property("visibility").that.is.oneOf(["private", "public"]);
+      });

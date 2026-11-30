@@ -1,0 +1,19 @@
+$kind: collection
+name: 'Recipe Cart BFF'
+description: |-
+  BFF (Backend for Frontend) collection for the **recipe-cart-next** Next.js app.
+
+  These API routes live in `src/app/api/` and act as the thin backend layer
+  consumed by the React frontend — reading from and writing to MongoDB.
+
+  **Getting started**
+  1. Select the **Recipe Cart - Local** environment.
+  2. Run `npm run dev` in the project root to start the Next.js server.
+  3. Use **Ping Database** to verify connectivity, then explore the Recipes folder.
+
+  **BFF flow**
+  - The frontend calls these routes directly (no separate API service).
+  - `POST /api/recipes` normalises and validates input before persisting.
+  - `GET /api/recipes/:id` and `DELETE /api/recipes/:id` operate on MongoDB ObjectIds.
+  - The **Create Recipe** request auto-saves the returned `id` into `{{recipe_id}}`
+    so subsequent Get / Delete requests work without manual copy-paste.

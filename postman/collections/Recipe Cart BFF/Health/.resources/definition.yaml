@@ -1,0 +1,4 @@
+$kind: collection
+name: Health
+description: Infrastructure health checks for the Recipe Cart BFF.
+order: 1000

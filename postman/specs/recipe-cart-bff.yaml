@@ -1,0 +1,600 @@
+openapi: 3.1.0
+
+info:
+  title: Recipe Cart BFF
+  version: 1.0.0
+  description: |-
+    Backend-for-Frontend (BFF) API for the **recipe-cart-next** Next.js application.
+
+    These routes live in `src/app/api/` and serve as the thin backend layer consumed
+    directly by the React frontend, reading from and writing to a MongoDB database.
+
+    ## Key behaviours
+    - `POST /api/recipes` normalises the body before inserting (text fields are
+      trimmed, blank optional entries are dropped, `preparationTimes.total` is
+      derived from `prep + cook`, and `visibility` defaults to `"private"`). See
+      the `createRecipe` operation for the exact rules.
+    - `_id`, `createdAt`, and `schemaVersion` are **server-owned**. A create
+      request may include them, but the server discards them.
+    - All `{id}` path parameters are 24-character MongoDB ObjectId hex strings.
+
+security: [] # the BFF has no authentication yet
+
+servers:
+  - url: 'http://localhost:3000'
+    description: Local development (Next.js dev server — run `npm run dev`)
+
+tags:
+  - name: Health
+    description: Infrastructure health checks
+  - name: Recipes
+    description: CRUD operations for the recipes collection
+
+paths:
+  /api/database/ping:
+    get:
+      operationId: pingDatabase
+      summary: Ping Database
+      description: |-
+        Verifies that the Next.js server can open a connection to the MongoDB
+        deployment. Returns `200 { ping: true }` on success and
+        `500 { ping: false }` on any failure.
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Database reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PingResponse'
+              example:
+                ping: true
+        '500':
+          description: Database unreachable or the ping command failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PingResponse'
+              example:
+                ping: false
+
+  /api/recipes:
+    get:
+      operationId: listRecipes
+      summary: List Recipes
+      description: Returns every recipe document in the collection as an array.
+      tags:
+        - Recipes
+      responses:
+        '200':
+          description: Array of recipe documents (may be empty)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecipeDocument'
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      operationId: createRecipe
+      summary: Create Recipe
+      description: |-
+        Inserts a new recipe into the collection after server-side normalisation.
+
+        **Normalisation applied before the MongoDB schema validator runs**
+        (`src/models/recipe/normalize.ts`):
+        - `name` and `description` are trimmed.
+        - Each ingredient's `name` is trimmed. `unit` and `notes` are trimmed and
+          omitted when blank. `quantity` is never coerced (a numeric string is
+          rejected, not converted).
+        - `steps` entries are trimmed and blank entries are dropped.
+        - `tags` entries are trimmed and blank entries are dropped. If no tags
+          remain, the `tags` key is removed.
+        - `contributorId` is trimmed and omitted when blank.
+        - `preparationTimes.total` is set to `prep + cook`, replacing any value
+          sent, when both `prep` and `cook` are numbers.
+        - `visibility` defaults to `"private"` when absent or `null`.
+        - `_id`, `createdAt`, and `schemaVersion` are discarded; the server sets them.
+        - `image` and `nutrition` are passed through unchanged (`image.url` and
+          `image.key` are **not** trimmed).
+        - Values of the wrong type are passed through unchanged so the validator
+          can report them.
+
+        A `422` means the document was syntactically valid JSON but failed the
+        MongoDB `$jsonSchema` validator (e.g. a missing required field, a value out
+        of range). The `details` array names the failing rules.
+      tags:
+        - Recipes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeInput'
+            example:
+              name: Avocado Toast with Poached Egg
+              description: A simple and nutritious breakfast featuring creamy avocado and perfectly poached eggs on toasted bread.
+              servings: 2
+              visibility: public
+              image:
+                source: url
+                url: 'https://images.unsplash.com/photo-1588137378633-dea1336ce1e2'
+              ingredients:
+                - name: bread slices
+                  quantity: 2
+                  unit: pieces
+                - name: avocado
+                  quantity: 1
+                  unit: whole
+                  notes: ripe
+                - name: eggs
+                  quantity: 2
+                  unit: large
+                - name: lemon juice
+                  quantity: 1
+                  unit: tsp
+                - name: salt
+                  quantity: 0.5
+                  unit: tsp
+                - name: black pepper
+                  quantity: 0.25
+                  unit: tsp
+              steps:
+                - Toast the bread slices until golden brown.
+                - Mash the avocado with lemon juice, salt, and pepper.
+                - Poach the eggs in simmering water for 3-4 minutes.
+                - Spread the avocado mixture on toast.
+                - Top each slice with a poached egg and serve immediately.
+              nutrition:
+                calories: 250
+                carbohydrates: 20
+                fat: 15
+                protein: 10
+                saturatedFat: 3
+                sodium: 220
+                sugar: 2
+              preparationTimes:
+                prep: 10
+                cook: 5
+              tags:
+                - breakfast
+                - healthy
+                - quick
+      responses:
+        '201':
+          description: Recipe created — returns the new document's ObjectId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateRecipeResponse'
+              example:
+                id: 507f1f77bcf86cd799439011
+        '400':
+          description: Request body is not valid JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Request body must be valid JSON
+        '422':
+          description: Document failed MongoDB schema validation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              example:
+                error: Recipe failed validation
+                details:
+                  - Add at least one ingredient.
+                  - Servings must be at least 1.
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/recipes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 24-character MongoDB ObjectId hex string
+        schema:
+          type: string
+          pattern: '^[0-9a-fA-F]{24}$'
+        example: 507f1f77bcf86cd799439011
+
+    get:
+      operationId: getRecipeById
+      summary: Get Recipe by ID
+      description: Returns a single recipe document identified by its MongoDB ObjectId.
+      tags:
+        - Recipes
+      responses:
+        '200':
+          description: Recipe document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeDocument'
+        '404':
+          description: No recipe with that ObjectId exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Recipe not found
+        '400':
+          description: The `id` is not a valid MongoDB ObjectId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: 'Invalid recipe id: not-an-id'
+        '500':
+          description: Unexpected server error (e.g. the database is unreachable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      operationId: deleteRecipeById
+      summary: Delete Recipe
+      description: Permanently removes a recipe by its MongoDB ObjectId. Returns no body on success.
+      tags:
+        - Recipes
+      responses:
+        '204':
+          description: Recipe deleted — no response body
+        '404':
+          description: No recipe with that ObjectId exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Recipe not found
+        '400':
+          description: The `id` is not a valid MongoDB ObjectId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: 'Invalid recipe id: not-an-id'
+        '500':
+          description: Unexpected server error (e.g. the database is unreachable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    # -------------------------------------------------------------------------
+    # Utility / response envelopes
+    # -------------------------------------------------------------------------
+
+    PingResponse:
+      type: object
+      required:
+        - ping
+      properties:
+        ping:
+          type: boolean
+          description: '`true` if the MongoDB deployment responded to a ping command'
+
+    CreateRecipeResponse:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          pattern: '^[0-9a-fA-F]{24}$'
+          description: MongoDB ObjectId of the newly inserted recipe document
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+
+    ValidationErrorResponse:
+      type: object
+      required:
+        - error
+        - details
+      properties:
+        error:
+          type: string
+          example: Recipe failed validation
+        details:
+          type: array
+          description: Human-readable messages describing each failing schema rule
+          items:
+            type: string
+
+    # -------------------------------------------------------------------------
+    # Recipe sub-schemas (mirroring src/models/recipe/index.ts)
+    # -------------------------------------------------------------------------
+
+    Ingredient:
+      type: object
+      required:
+        - name
+        - quantity
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+        quantity:
+          type: number
+          minimum: 0
+          description: Numeric amount; use a decimal for fractional quantities (e.g. 0.5)
+        unit:
+          type: string
+          minLength: 1
+          description: Omit for countable ingredients where no unit is natural (e.g. "2 eggs")
+        notes:
+          type: string
+          minLength: 1
+          description: Optional preparation note (e.g. "ripe", "finely chopped")
+
+    NutritionInfo:
+      type: object
+      additionalProperties: false
+      description: Per-serving nutritional information. Every field is optional.
+      properties:
+        calories:
+          type: number
+          minimum: 0
+        carbohydrates:
+          type: number
+          minimum: 0
+        fat:
+          type: number
+          minimum: 0
+        protein:
+          type: number
+          minimum: 0
+        saturatedFat:
+          type: number
+          minimum: 0
+        sodium:
+          type: number
+          minimum: 0
+        sugar:
+          type: number
+          minimum: 0
+
+    PreparationTimesInput:
+      type: object
+      required:
+        - prep
+        - cook
+      additionalProperties: false
+      description: |-
+        Cook and prep times in minutes. `total` may be sent but is ignored: the
+        server sets it to `prep + cook`.
+      properties:
+        prep:
+          type: integer
+          minimum: 0
+        cook:
+          type: integer
+          minimum: 0
+        total:
+          description: Ignored. The server replaces it with `prep + cook`.
+
+    PreparationTimesDocument:
+      type: object
+      required:
+        - prep
+        - cook
+        - total
+      additionalProperties: false
+      description: Cook and prep times as stored. `total` is server-derived.
+      properties:
+        prep:
+          type: integer
+          minimum: 0
+        cook:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+          description: Derived by the server as `prep + cook`
+
+    RecipeImageUpload:
+      type: object
+      required:
+        - source
+        - key
+      additionalProperties: false
+      description: Image stored as an S3 object
+      properties:
+        source:
+          type: string
+          const: upload
+        key:
+          type: string
+          minLength: 1
+          description: S3 object key
+
+    RecipeImageUrl:
+      type: object
+      required:
+        - source
+        - url
+      additionalProperties: false
+      description: Externally hosted image (e.g. scraped from another site)
+      properties:
+        source:
+          type: string
+          const: url
+        url:
+          type: string
+          minLength: 1
+          description: Fully-qualified image URL
+
+    RecipeImage:
+      oneOf:
+        - $ref: '#/components/schemas/RecipeImageUpload'
+        - $ref: '#/components/schemas/RecipeImageUrl'
+      discriminator:
+        propertyName: source
+        mapping:
+          upload: '#/components/schemas/RecipeImageUpload'
+          url: '#/components/schemas/RecipeImageUrl'
+
+    # -------------------------------------------------------------------------
+    # Top-level recipe shapes
+    # -------------------------------------------------------------------------
+
+    RecipeInput:
+      type: object
+      required:
+        - name
+        - description
+        - ingredients
+        - servings
+        - steps
+      additionalProperties: false
+      description: |-
+        Recipe body for `POST /api/recipes`. Server-owned fields (`_id`,
+        `createdAt`, `schemaVersion`) are accepted but discarded. Any other
+        unknown field is rejected with a `422`.
+      properties:
+        _id:
+          description: Ignored. Discarded by the server, which assigns its own.
+        createdAt:
+          description: Ignored. Discarded by the server, which sets the insert time.
+        schemaVersion:
+          description: Ignored. Discarded by the server, which sets the current version.
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          minLength: 1
+          maxLength: 280
+        servings:
+          type: integer
+          minimum: 1
+        visibility:
+          type: string
+          enum:
+            - private
+            - public
+          default: private
+        ingredients:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Ingredient'
+        steps:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+        contributorId:
+          type: string
+          minLength: 1
+          description: UUID of the contributing user
+        image:
+          $ref: '#/components/schemas/RecipeImage'
+        nutrition:
+          $ref: '#/components/schemas/NutritionInfo'
+        preparationTimes:
+          $ref: '#/components/schemas/PreparationTimesInput'
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+
+    RecipeDocument:
+      type: object
+      required:
+        - _id
+        - createdAt
+        - schemaVersion
+        - name
+        - description
+        - ingredients
+        - servings
+        - steps
+        - visibility
+      description: A recipe as stored in MongoDB, returned by GET endpoints.
+      properties:
+        _id:
+          type: string
+          pattern: '^[0-9a-fA-F]{24}$'
+          description: MongoDB ObjectId serialised as a hex string
+          example: 507f1f77bcf86cd799439011
+        createdAt:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp set by the server on insert
+        schemaVersion:
+          type: integer
+          minimum: 1
+          description: Document schema version — currently always 1
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          minLength: 1
+          maxLength: 280
+        servings:
+          type: integer
+          minimum: 1
+        visibility:
+          type: string
+          enum:
+            - private
+            - public
+        ingredients:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Ingredient'
+        steps:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+        contributorId:
+          type: string
+          minLength: 1
+        image:
+          $ref: '#/components/schemas/RecipeImage'
+        nutrition:
+          $ref: '#/components/schemas/NutritionInfo'
+        preparationTimes:
+          $ref: '#/components/schemas/PreparationTimesDocument'
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
