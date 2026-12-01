@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { tv, type VariantProps } from 'tailwind-variants';
 import { H3 } from '@/ui/components/atoms/H3';
+import { recipeImageUrl } from '@/models/recipe/image';
 import type { RecipeDocument } from '@/models/recipe';
 
 const card = tv({
@@ -45,7 +46,7 @@ function formatMeta(recipe: RecipeDocument): string {
 export function RecipeCard({ recipe, size = 'small' }: RecipeCardProps) {
   const styles = card({ size });
   const meta = formatMeta(recipe);
-  const imageSrc = recipe.image?.source === 'url' ? recipe.image.url : null;
+  const imageSrc = recipeImageUrl(recipe.image);
 
   return (
     // TODO(a11y): no visible focus-visible ring on the Link — keyboard users get only the browser default.
