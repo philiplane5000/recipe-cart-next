@@ -146,6 +146,10 @@
   --color-destructive-pressed: var(--color-coral-900); /* 14.04:1 */
   --color-badge-seasonal: var(--color-tertiary-300);
   --color-badge-level: var(--color-primary-200);
+  --color-badge-tag: var(--color-neutral-100); /* --color-text on it: 12.50:1 */
+  /* Decorative (1.36:1 on the canvas), but keep it: forced-colors mode drops
+     backgrounds and repaints borders, so this is what keeps the chip's shape. */
+  --color-badge-tag-border: var(--color-neutral-200);
   --color-star: var(--color-secondary-400);
   --color-error: var(--color-coral-500);
   --color-error-border: var(--color-coral-600);
