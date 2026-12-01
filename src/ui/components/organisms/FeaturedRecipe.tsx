@@ -16,7 +16,7 @@ export function FeaturedRecipe({
   const imageSrc = recipe.image?.source === 'url' ? recipe.image.url : null;
 
   return (
-    <section className="relative w-full overflow-hidden rounded-3xl">
+    <section className="relative w-full overflow-hidden">
       <div className="relative aspect-[4/3] w-full sm:aspect-[16/9] md:aspect-[16/7]">
         {imageSrc && (
           <Image

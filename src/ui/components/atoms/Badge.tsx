@@ -7,6 +7,7 @@ const badge = tv({
     variant: {
       seasonal: 'rounded-md bg-badge-seasonal px-2.5 py-1 text-tertiary-900',
       meta: 'text-text-secondary',
+      tag: 'rounded-full border border-badge-tag-border bg-badge-tag px-3 py-1 text-text',
     },
   },
   defaultVariants: {
