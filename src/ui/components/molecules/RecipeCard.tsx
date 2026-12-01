@@ -7,7 +7,7 @@ import type { RecipeDocument } from '@/models/recipe';
 const card = tv({
   slots: {
     root: 'group flex flex-col gap-3',
-    imageWrap: 'relative w-full overflow-hidden rounded-2xl bg-surface-warm',
+    imageWrap: 'relative w-full overflow-hidden bg-surface-warm',
     image:
       'object-cover transition-transform duration-500 group-hover:scale-[1.03]',
     meta: 'text-xs font-semibold uppercase tracking-wider text-text-secondary',
