@@ -217,7 +217,7 @@ const recipes: Omit<SeedRecipe, 'createdAt'>[] = [
     visibility: 'public',
     image: {
       source: 'url',
-      url: 'https://images.unsplash.com/photo-1548365328-9f547fb0953f',
+      url: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002',
     },
     ingredients: [
       { name: 'pizza dough', quantity: 1, unit: 'ball' },
@@ -246,7 +246,7 @@ const recipes: Omit<SeedRecipe, 'createdAt'>[] = [
     visibility: 'public',
     image: {
       source: 'url',
-      url: 'https://images.unsplash.com/photo-1605475128023-6f2e4c8f6e90',
+      url: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641',
     },
     ingredients: [
       { name: 'chicken', quantity: 1, unit: 'lb' },
