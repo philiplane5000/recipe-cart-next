@@ -104,7 +104,8 @@
   --color-coral-300: oklch(0.8 0.11 18);
   --color-coral-400: oklch(0.75 0.14 18);
   --color-coral-500: oklch(0.7 0.14 18); /* ≈ #F28585 */
-  --color-coral-600: oklch(0.58 0.13 18);
+  /* Darkened from L 0.58 (4.32:1): 4.69:1 under cream-50 text, clears WCAG AA. */
+  --color-coral-600: oklch(0.56 0.13 18);
   --color-coral-700: oklch(0.48 0.11 18);
   --color-coral-800: oklch(0.38 0.08 18);
   --color-coral-900: oklch(0.28 0.05 18);
@@ -146,6 +147,10 @@
   --color-destructive-pressed: var(--color-coral-900); /* 14.04:1 */
   --color-badge-seasonal: var(--color-tertiary-300);
   --color-badge-level: var(--color-primary-200);
+  --color-badge-tag: var(--color-neutral-100); /* --color-text on it: 12.50:1 */
+  /* Decorative (1.36:1 on the canvas), but keep it: forced-colors mode drops
+     backgrounds and repaints borders, so this is what keeps the chip's shape. */
+  --color-badge-tag-border: var(--color-neutral-200);
   --color-star: var(--color-secondary-400);
   --color-error: var(--color-coral-500);
   --color-error-border: var(--color-coral-600);

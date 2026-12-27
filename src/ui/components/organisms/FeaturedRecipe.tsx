@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Badge } from '@/ui/components/atoms/Badge';
 import { H1 } from '@/ui/components/atoms/H1';
+import { recipeImageUrl } from '@/models/recipe/image';
 import type { RecipeDocument } from '@/models/recipe';
 
 interface FeaturedRecipeProps {
@@ -13,11 +14,11 @@ export function FeaturedRecipe({
   recipe,
   badge = 'Seasonal Special',
 }: FeaturedRecipeProps) {
-  const imageSrc = recipe.image?.source === 'url' ? recipe.image.url : null;
+  const imageSrc = recipeImageUrl(recipe.image);
 
   return (
-    <section className="relative w-full overflow-hidden rounded-3xl">
-      <div className="relative aspect-[4/3] w-full sm:aspect-[16/9] md:aspect-[16/7]">
+    <section className="relative w-full overflow-hidden">
+      <div className="relative aspect-4/3 w-full sm:aspect-video md:aspect-16/7">
         {imageSrc && (
           <Image
             src={imageSrc}
@@ -28,7 +29,7 @@ export function FeaturedRecipe({
             className="object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-r from-black/75 via-black/45 to-transparent" />
       </div>
 
       <div className="absolute inset-0 flex flex-col justify-center gap-4 p-6 sm:p-10 md:p-14">
