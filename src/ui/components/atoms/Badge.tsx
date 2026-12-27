@@ -11,7 +11,7 @@ const badge = tv({
     },
   },
   defaultVariants: {
-    variant: 'seasonal',
+    variant: 'tag',
   },
 });
 

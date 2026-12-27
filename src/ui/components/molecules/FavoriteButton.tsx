@@ -1,19 +1,24 @@
 'use client';
 import { Heart } from 'lucide-react';
-import { useFavorite } from '@/lib/favorites/useFavorite';
+import { useState } from 'react';
 import { Button } from '@/ui/components/atoms/Button';
 
-interface FavoriteButtonProps {
-  recipeId: string;
-}
-
 /**
- * Adds a recipe to, or removes it from, the visitor's favorites. The label names
- * the action, so there is deliberately no `aria-pressed`: together they would
- * announce "Remove from Favorites, pressed".
+ * Placeholder until there are user accounts: it switches between its two looks but
+ * saves nothing.
+ *
+ * The label names the action, so there is deliberately no `aria-pressed`: together
+ * they would announce "Remove from Favorites, pressed".
  */
-export function FavoriteButton({ recipeId }: FavoriteButtonProps) {
-  const { isFavorite, toggleFavorite } = useFavorite(recipeId);
+export function FavoriteButton() {
+  const [isFavorite, setIsFavorite] = useState(false);
+
+  function toggleFavorite() {
+    // TODO: once there are accounts, save this for signed-in users and send
+    // everyone else to create one.
+    console.warn('Favorites are coming soon. Nothing was saved.');
+    setIsFavorite(!isFavorite);
+  }
 
   return (
     <Button

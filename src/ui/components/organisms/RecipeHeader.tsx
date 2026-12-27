@@ -44,7 +44,7 @@ export function RecipeHeader({ recipe }: RecipeHeaderProps) {
           servings={recipe.servings}
         />
 
-        <FavoriteButton recipeId={recipe._id.toString()} />
+        <FavoriteButton />
       </div>
 
       {imageUrl && (
