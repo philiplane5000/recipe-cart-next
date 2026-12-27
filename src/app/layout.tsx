@@ -22,8 +22,13 @@ export default async function RootLayout({
   const acceptLanguage = (await headers()).get('accept-language');
   const lang = acceptLanguage?.split(/[,;]/)[0] || 'en-US';
   return (
-    <html lang={lang} dir={isRTL(lang) ? 'rtl' : 'ltr'}>
-      <body className={`${nunitoSans.variable} antialiased`}>
+    // The font class must be on <html>: globals.css reads its variable on :root.
+    <html
+      lang={lang}
+      dir={isRTL(lang) ? 'rtl' : 'ltr'}
+      className={nunitoSans.variable}
+    >
+      <body className="antialiased">
         <header className="border-line-subtle h-20 w-full border-b px-2">
           <MainNavigation />
         </header>

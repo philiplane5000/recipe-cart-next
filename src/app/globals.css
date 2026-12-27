@@ -6,7 +6,7 @@
 @custom-variant pressed (&[data-pressed]);
 
 @theme {
-  --font-sans: var(--font-nunito-sans);
+  --font-sans: var(--font-nunito-sans), sans-serif;
 
   /* "Quiet" Fluid Scale (Major Second - 1.125 Ratio) */
   /* Optimized for Mobile-First Minimalism */
