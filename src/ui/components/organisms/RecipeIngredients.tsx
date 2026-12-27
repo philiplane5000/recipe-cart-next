@@ -24,7 +24,9 @@ export function RecipeIngredients({ ingredients }: RecipeIngredientsProps) {
             <div>
               {name}
               {notes && (
-                <div className="text-text-secondary text-sm italic">
+                // wrap-anywhere is for links. On the name or quantity it would split
+                // ordinary words ("tablespoons") in the narrow tablet column.
+                <div className="text-text-secondary text-sm wrap-anywhere italic">
                   {notes}
                 </div>
               )}

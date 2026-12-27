@@ -31,7 +31,7 @@ export function RecipeStats({ preparationTimes, servings }: RecipeStatsProps) {
   ].filter((t): t is TimeStat => !!t.minutes);
 
   return (
-    <dl className="divide-line-subtle border-line-subtle flex flex-nowrap divide-x-2 border-y-2 py-3">
+    <dl className="divide-line-subtle border-line-subtle flex flex-wrap gap-y-3 divide-x-2 border-y-2 py-3">
       {times.map(({ label, minutes }) => (
         <div key={label} className={item}>
           <dt className={term}>{label}</dt>

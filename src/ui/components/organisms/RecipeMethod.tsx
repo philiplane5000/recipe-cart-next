@@ -20,7 +20,12 @@ export function RecipeMethod({ steps }: RecipeMethodProps) {
             >
               {String(i + 1).padStart(2, '0')}
             </span>
-            <span className="max-w-prose text-pretty">{step}</span>
+            {/* pre-line keeps the line breaks typed into the form. wrap-anywhere
+                belongs here, not on a shared parent: inherited by the number, it
+                would split "01" over two lines. */}
+            <span className="max-w-prose text-pretty wrap-anywhere whitespace-pre-line">
+              {step}
+            </span>
           </li>
         ))}
       </ol>

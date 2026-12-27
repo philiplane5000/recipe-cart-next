@@ -31,11 +31,13 @@ export function RecipeHeader({ recipe }: RecipeHeaderProps) {
           </ul>
         )}
 
-        <H1 weight="strong" className="m-0 text-balance">
+        <H1 weight="strong" className="m-0 text-balance wrap-anywhere">
           {recipe.name}
         </H1>
 
-        <p className="m-0 text-pretty">{recipe.description}</p>
+        <p className="m-0 text-pretty wrap-anywhere whitespace-pre-line">
+          {recipe.description}
+        </p>
 
         <RecipeStats
           preparationTimes={recipe.preparationTimes}
