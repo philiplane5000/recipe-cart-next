@@ -7,26 +7,22 @@ interface RecipeIngredientsProps {
 
 export function RecipeIngredients({ ingredients }: RecipeIngredientsProps) {
   return (
-    <section className="bg-primary-100 p-6">
+    <section className="bg-primary-100 h-full p-6">
       <H2 className="mb-4">Ingredients</H2>
-      {/* role="list": see RecipeHeader's tag list. The subgrid lines the names up
-          whatever the width of each quantity. */}
-      <ul
-        role="list"
-        className="divide-primary-200 grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-4 divide-y"
-      >
+      {/* role="list": see RecipeHeader's tag list. */}
+      <ul role="list" className="divide-primary-200 divide-y">
         {/* Index keys: the list is static, and a name can legitimately repeat. */}
         {ingredients.map(({ name, quantity, unit, notes }, i) => (
-          <li key={i} className="col-span-2 grid grid-cols-subgrid py-4">
-            <span className="font-bold">
+          <li key={i} className="flex gap-4 py-4">
+            {/* shrink-0 keeps the names lined up: a long name would otherwise
+                squeeze the quantity beside it. */}
+            <span className="w-24 shrink-0 font-bold">
               {unit ? `${quantity} ${unit}` : quantity}
             </span>
-            <div>
+            <div className="wrap-anywhere">
               {name}
               {notes && (
-                // wrap-anywhere is for links. On the name or quantity it would split
-                // ordinary words ("tablespoons") in the narrow tablet column.
-                <div className="text-text-secondary text-sm wrap-anywhere italic">
+                <div className="text-text-secondary text-sm italic">
                   {notes}
                 </div>
               )}
