@@ -15,7 +15,7 @@ const card = tv({
   },
   variants: {
     size: {
-      large: { imageWrap: 'aspect-[2/1]' },
+      large: { imageWrap: 'aspect-2/1' },
       small: { imageWrap: 'aspect-square' },
     },
   },

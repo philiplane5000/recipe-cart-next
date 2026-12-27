@@ -18,7 +18,7 @@ export function FeaturedRecipe({
 
   return (
     <section className="relative w-full overflow-hidden">
-      <div className="relative aspect-[4/3] w-full sm:aspect-[16/9] md:aspect-[16/7]">
+      <div className="relative aspect-4/3 w-full sm:aspect-video md:aspect-16/7">
         {imageSrc && (
           <Image
             src={imageSrc}
@@ -29,7 +29,7 @@ export function FeaturedRecipe({
             className="object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-r from-black/75 via-black/45 to-transparent" />
       </div>
 
       <div className="absolute inset-0 flex flex-col justify-center gap-4 p-6 sm:p-10 md:p-14">
