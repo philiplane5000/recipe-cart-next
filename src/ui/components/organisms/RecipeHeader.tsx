@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { Badge } from '@/ui/components/atoms/Badge';
 import { H1 } from '@/ui/components/atoms/H1';
+import { FavoriteButton } from '@/ui/components/molecules/FavoriteButton';
 import { RecipeStats } from '@/ui/components/molecules/RecipeStats';
 import { recipeImageUrl } from '@/models/recipe/image';
 import type { RecipeDocument } from '@/models/recipe';
@@ -40,6 +41,8 @@ export function RecipeHeader({ recipe }: RecipeHeaderProps) {
           preparationTimes={recipe.preparationTimes}
           servings={recipe.servings}
         />
+
+        <FavoriteButton recipeId={recipe._id.toString()} />
       </div>
 
       {imageUrl && (

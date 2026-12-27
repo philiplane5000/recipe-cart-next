@@ -12,6 +12,7 @@ export interface ButtonProps extends RACButtonProps {
     | 'primary'
     | 'secondary'
     | 'coral'
+    | 'coral-strong'
     | 'tertiary'
     | 'destructive'
     | 'quiet';
@@ -34,6 +35,9 @@ const button = tv({
       tertiary:
         'bg-tertiary-300 hover:bg-tertiary-400 pressed:bg-tertiary-500 text-text',
       coral: 'bg-coral-300 hover:bg-coral-400 pressed:bg-coral-500 text-text',
+      // 4.69:1 / 6.54:1 / 9.83:1. The lightest coral that can carry light text.
+      'coral-strong':
+        'bg-coral-600 hover:bg-coral-700 pressed:bg-coral-800 text-text-on-dark',
       quiet:
         'border-0 bg-transparent hover:bg-cream-200 pressed:bg-cream-300 text-primary-800',
     },
