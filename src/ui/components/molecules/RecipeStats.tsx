@@ -10,7 +10,8 @@ interface TimeStat {
   minutes: number;
 }
 
-const item = 'px-3 whitespace-nowrap first:ps-0 last:pe-0 md:px-5 lg:px-8';
+const item =
+  'px-2 sm:px-3 whitespace-nowrap first:ps-0 last:pe-0 md:px-5 lg:px-8';
 const term = 'text-text-muted text-xs font-semibold tracking-wider uppercase';
 const value = 'text-base lg:text-h6';
 
