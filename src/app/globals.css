@@ -7,6 +7,7 @@
 
 @theme {
   --font-sans: var(--font-nunito-sans), sans-serif;
+  --font-heading: var(--font-lora), serif;
 
   /* "Quiet" Fluid Scale (Major Second - 1.125 Ratio) */
   /* Optimized for Mobile-First Minimalism */
