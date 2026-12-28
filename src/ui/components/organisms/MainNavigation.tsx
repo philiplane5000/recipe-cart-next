@@ -1,23 +1,23 @@
-import { Brand } from '@/ui/components/molecules/Brand';
-import { SearchBar } from '@/ui/components/molecules/SearchBar';
-import { AccountButton } from '@/ui/components/atoms/AccountButton';
 import { NavLink } from '@/ui/components/atoms/NavLink';
+import { Brand } from '@/ui/components/molecules/Brand';
+import { MobileMenu } from '@/ui/components/organisms/MobileMenu';
+import { navLinks } from '@/ui/navLinks';
 
 export function MainNavigation() {
   return (
-    <nav className="mx-auto grid h-full max-w-7xl grid-cols-3 px-2">
-      <div className="flex items-center justify-start">
-        <Brand />
+    <nav
+      aria-label="Main"
+      className="mx-auto flex h-full max-w-7xl items-center justify-between px-2"
+    >
+      <Brand />
+      <div className="hidden items-center gap-6 md:flex">
+        {navLinks.map(({ href, label }) => (
+          <NavLink key={href} href={href}>
+            {label}
+          </NavLink>
+        ))}
       </div>
-      <div className="flex items-center justify-start gap-6">
-        <NavLink href="/">Recipes</NavLink>
-        <NavLink href="/typography">Typography</NavLink>
-        <NavLink href="/colors">Colors</NavLink>
-      </div>
-      <div className="flex items-center justify-end gap-6">
-        <SearchBar />
-        <AccountButton />
-      </div>
+      <MobileMenu />
     </nav>
   );
 }

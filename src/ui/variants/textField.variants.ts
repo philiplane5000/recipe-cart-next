@@ -1,7 +1,6 @@
 import { tv, type VariantProps } from 'tailwind-variants';
 
-// Styling vocabulary intentionally mirrors SearchBar's field shell
-// (src/ui/components/molecules/SearchBar.tsx): bg-background near-white fill,
+// The field shell's styling vocabulary: bg-background near-white fill,
 // border-line idle (a visible resting boundary so the field is discoverable —
 // WCAG 1.4.11), border-cta on focus, opacity-50 + cursor-not-allowed when
 // disabled. TextField adds the invalid state. The 1px border width is constant
