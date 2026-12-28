@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+@AGENTS.md
+
 ## Commands
 
 ```bash
@@ -31,7 +33,9 @@ MONGODB_URI="mongodb://recipe-admin:Gr33np3As@localhost:27017/recipecart?authSou
 
 ## Architecture
 
-**Stack**: Next.js 16 App Router · React 19 · TypeScript 5 (strict) · Tailwind CSS 4 · React Aria Components · MongoDB 8
+**Stack**: Next.js 16 App Router · React 19 · TypeScript 7 (strict) · Tailwind CSS 4 · React Aria Components · MongoDB 8
+
+`tsc` is TypeScript 7 (`@typescript/native`). The package named `typescript` is deliberately an alias for TypeScript 6, because `typescript-eslint` needs its compiler API; do not "upgrade" it to 7.
 
 ### Routing & Data
 
@@ -73,14 +77,15 @@ RAC ships **unstyled** primitives — styling them ourselves is the intended usa
 All design tokens are defined as CSS custom properties in `src/app/globals.css` using Tailwind v4's `@theme` block.
 
 **Color system** — use semantic tokens, not palette tokens directly:
-| Token | Role |
-|---|---|
-| `--color-background` | Page canvas |
-| `--color-surface` | Base surface |
-| `--color-surface-raised` | Cards / elevated surfaces |
-| `--color-text` / `--color-text-secondary` / `--color-text-muted` | Text hierarchy |
-| `--color-cta` | Primary call-to-action (teal) |
-| `--color-error` | Destructive / error states |
+
+| Token                                                            | Role                          |
+| ---------------------------------------------------------------- | ----------------------------- |
+| `--color-background`                                             | Page canvas                   |
+| `--color-surface`                                                | Base surface                  |
+| `--color-surface-raised`                                         | Cards / elevated surfaces     |
+| `--color-text` / `--color-text-secondary` / `--color-text-muted` | Text hierarchy                |
+| `--color-cta`                                                    | Primary call-to-action (teal) |
+| `--color-error`                                                  | Destructive / error states    |
 
 The palette (primary, secondary, tertiary, neutral, cream, coral) uses OKLCH values with 50–900 scales.
 
