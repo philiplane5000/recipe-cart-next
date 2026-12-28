@@ -9,7 +9,6 @@ import {
   Modal,
   ModalOverlay,
 } from 'react-aria-components';
-import { twMerge } from 'tailwind-merge';
 import { Button } from '@/ui/components/atoms/Button';
 import { NavLink } from '@/ui/components/atoms/NavLink';
 import { navLinks } from '@/ui/navLinks';
@@ -54,7 +53,7 @@ export function MobileMenu() {
       <Button
         variant="quiet"
         aria-label="Menu"
-        className={twMerge(iconButton, 'md:hidden')}
+        className={`${iconButton} md:hidden`}
       >
         <Menu aria-hidden />
       </Button>
