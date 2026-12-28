@@ -9,7 +9,7 @@ export function FooterLink({ href, children }: FooterLinkProps) {
   return (
     <Link
       href={href}
-      className="text-xs font-semibold tracking-wider text-neutral-500 uppercase hover:opacity-80"
+      className="text-text-muted hover:text-text text-xs font-semibold tracking-wider uppercase"
     >
       {children}
     </Link>
