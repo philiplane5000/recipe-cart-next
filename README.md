@@ -6,7 +6,7 @@ A modern web application that simplifies meal planning by allowing users to cura
 
 ### Prerequisites
 
-- Node.js 24+
+- Node.js 22.24+ (the version in `.nvmrc` is what the project is developed on)
 - Package manager (npm, yarn, or pnpm)
 - MongoDB Atlas account (for data storage)
 
