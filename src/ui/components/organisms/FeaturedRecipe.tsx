@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { Badge } from '@/ui/components/atoms/Badge';
 import { H1 } from '@/ui/components/atoms/H1';
 import { recipeImageUrl } from '@/models/recipe/image';
@@ -49,7 +50,7 @@ export function FeaturedRecipe({
             className="bg-cta text-text-on-dark hover:bg-primary-800 mt-2 inline-flex h-10 items-center gap-2 self-start rounded-lg px-4 text-sm font-medium transition"
           >
             View Full Recipe
-            <span aria-hidden>→</span>
+            <ArrowRight aria-hidden className="size-4 shrink-0" />
           </Link>
         </div>
       </div>

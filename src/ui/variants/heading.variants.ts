@@ -1,7 +1,7 @@
 import { tv, type VariantProps } from 'tailwind-variants';
 
 export const heading = tv({
-  base: 'font-sans',
+  base: 'font-heading',
   variants: {
     size: {
       h1: 'text-h1',
