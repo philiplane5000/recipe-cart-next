@@ -171,15 +171,15 @@ const [isOpen, setIsOpen] = useState(false);
 
 useEffect(() => {
   if (!isOpen) return;
-  const close = () => setIsOpen(false);
+  const closeMenu = () => setIsOpen(false);
 
   const desktop = window.matchMedia(DESKTOP);
-  desktop.addEventListener('change', close);
-  window.addEventListener('popstate', close);
+  desktop.addEventListener('change', closeMenu);
+  window.addEventListener('popstate', closeMenu);
 
   return () => {
-    desktop.removeEventListener('change', close);
-    window.removeEventListener('popstate', close);
+    desktop.removeEventListener('change', closeMenu);
+    window.removeEventListener('popstate', closeMenu);
   };
 }, [isOpen]);
 
@@ -508,10 +508,10 @@ because the container isn't something you can operate and a ring around the whol
 says little. A strict reviewer could still raise it under 2.4.7. One Tab brings the
 outline back.
 
-**`role="list"` isn't needed.** It's there because Safari can stop announcing a list once
-its bullets are removed. Safari
+**`role="list"` is only here for consistency.** Safari can stop announcing a list once its
+bullets are removed, so every list in this project sets the role. Safari
 [makes an exception inside `<nav>`](https://www.scottohara.me/blog/2019/01/12/lists-and-safari.html),
-which is where ours is, so it's harmless but could go.
+which is where this one is, so it would work without it.
 
 ### Known limits
 

@@ -34,17 +34,17 @@ export function MobileMenu() {
 
   useEffect(() => {
     if (!isOpen) return;
-    const close = () => setIsOpen(false);
+    const closeMenu = () => setIsOpen(false);
 
     const desktop = window.matchMedia(DESKTOP);
-    desktop.addEventListener('change', close);
+    desktop.addEventListener('change', closeMenu);
 
     // Back changes the page but not this layout, so the menu would stay open on top.
-    window.addEventListener('popstate', close);
+    window.addEventListener('popstate', closeMenu);
 
     return () => {
-      desktop.removeEventListener('change', close);
-      window.removeEventListener('popstate', close);
+      desktop.removeEventListener('change', closeMenu);
+      window.removeEventListener('popstate', closeMenu);
     };
   }, [isOpen]);
 
