@@ -47,7 +47,8 @@ five jobs whenever it changes.
 
 The deleted files, `SearchBar.tsx` and `AccountButton.tsx`, were controls that did
 nothing. A button that does nothing is an accessibility problem too: a screen reader
-user has to stop and try it to find that out.
+user has to stop and try it to find that out. (Today's `AccountButton.tsx` is a new one,
+added later. It signs people in and out.)
 
 ---
 
@@ -119,6 +120,11 @@ mistake, because nothing is there.
           <li><a href="/create">Create</a></li>
         </ul>
       </nav>
+      <!-- or "Sign out", if you're signed in -->
+      <form action="/auth/login">
+        <input type="hidden" name="returnTo" value="/" />
+        <button type="submit">Sign in</button>
+      </form>
     </section>
   </div>
 </div>
@@ -153,6 +159,8 @@ dialog "Menu"
         link "Recipes"
       listitem
         link "Create"
+  form
+    button "Sign in"
 ```
 
 The header, ten recipes and the footer are still in the DOM, but `inert` has taken
@@ -268,7 +276,7 @@ A screen reader's reading position is separate from keyboard focus. Swiping in
 VoiceOver never presses Tab, so a focus trap alone would let it wander into the page
 behind. That's why a modal needs both.
 
-In my recording, Tab went: dialog → Close menu → Recipes → Create → Close menu.
+In my recording, Tab went: dialog → Close menu → Recipes → Create → Sign in → Close menu.
 
 **Isn't a focus trap a WCAG failure?** The rule is
 [2.1.2 No Keyboard Trap](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html),
@@ -292,6 +300,9 @@ Every route ends in the same place, `setIsOpen(false)`:
 
 **Why `onNavigate` and not `onClick`?** Next.js calls it only for a real page change in
 this tab. Cmd-click opens a new tab, so the menu stays open, which is what you'd want.
+
+**What about "Sign in" and "Sign out"?** They load a whole new page, so the menu goes away
+with the old one.
 
 **Why does Back need code?** The header is in the shared layout, which Next.js keeps in
 place between pages. Without the listener, the page would change behind an open menu.
@@ -476,7 +487,7 @@ browser check in desktop Chrome, and "Device" means it's on the PR's checklist.
 | 2.4.3 Focus Order                      | A     | Into the dialog on open, back to the hamburger on close              | Scripted, Device |
 | 2.4.7 Focus Visible                    | AA    | 2px outline on every link and icon button in the nav                 | Device           |
 | 2.5.2 Pointer Cancellation             | A     | Acts on release, and sliding off cancels                             | Scripted, Device |
-| 2.5.8 Target Size (Minimum)            | AA    | Icon buttons are 44px and rows 64px (needs 24px)                     | Device           |
+| 2.5.8 Target Size (Minimum)            | AA    | Icon buttons are 44px, "Sign in" 48px and rows 64px (needs 24px)     | Device           |
 | 4.1.2 Name, Role, Value                | A     | `role`, names and `aria-expanded` are all exposed                    | Scripted, Device |
 | 2.3.3 Animation from Interactions      | AAA   | No slide with reduced motion                                         | Scripted, Device |
 

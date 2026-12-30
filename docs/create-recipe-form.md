@@ -12,8 +12,8 @@ Written against the implementation as of the `feature/create` branch.
 
 | Path                                                           | Role                                                                                   |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `src/app/create/page.tsx`                                      | Server Component shell. Injects the action.                                            |
-| `src/app/create/actions.ts`                                    | `createRecipe` — the server action. Shape → insert → translate a rejection.            |
+| `src/app/create/page.tsx`                                      | Server Component shell. Requires sign-in, then injects the action.                     |
+| `src/app/create/actions.ts`                                    | `createRecipe` — the server action. Session → shape → insert → translate a rejection.  |
 | `src/models/recipe/form.ts`                                    | `RecipeFormValues`, `readRecipeForm`, `toRecipeInput`. **Shaping only, no rules.**     |
 | `src/models/recipe/normalize.ts`                               | `normalizeRecipeBody` — the same contract for untrusted API bodies.                    |
 | `src/models/recipe/schema/recipe-validation-schema.json`       | **The authority.** MongoDB `$jsonSchema` — every rule lives here.                      |
@@ -40,8 +40,10 @@ flowchart TD
     A["User fills form<br/>(uncontrolled — the DOM holds every value)"] --> B{"Native constraint validation<br/>required · min · step · maxLength"}
     B -- invalid --> C["Browser blocks submit<br/>React Aria focuses the first invalid input"]
     C --> A
-    B -- valid --> D["&lt;Form action={formAction}&gt;<br/>React posts the FormData, isPending = true"]
-    D --> E["createRecipe(prevState, formData)<br/>readRecipeForm → toRecipeInput on the SERVER"]
+    B -- valid --> D["onSubmit sends the FormData<br/>to the action, isPending = true"]
+    D --> S{"createRecipe(prevState, formData)<br/>getSession() on the SERVER"}
+    S -- "session ended" --> N["return { formError, needsSignIn }"]
+    S -- "signed in" --> E["readRecipeForm → toRecipeInput"]
     E --> F["coerce, trim, drop blanks, derive total"]
     F --> G["submit(recipe)<br/>adds _id, createdAt, schemaVersion"]
     G -- "connection / write error" --> H["return { formError } only"]
@@ -49,8 +51,9 @@ flowchart TD
     V -- "rejected (code 121)" --> R["describeDocumentValidationFailure()<br/>→ { path, message }[]"]
     R --> I["return { errors, formError }"]
     V -- accepted --> W["revalidatePath('/')<br/>redirect('/')"]
-    H --> X["React RESETS the form<br/>banner + per-field messages render"]
+    H --> X["The form keeps every value<br/>banner + per-field messages render"]
     I --> X
+    N --> X
     X --> A
 ```
 
@@ -93,7 +96,7 @@ accepts any action of that shape.
 
 ## 4. The platform validates; the platform submits
 
-This is React Aria's documented server-function pattern, followed as written. There
+This is React Aria's documented server-function pattern, plus an `onSubmit` (§8). There
 is no form library and no schema library on the client, and the component holds **no
 state of its own**:
 
@@ -106,6 +109,11 @@ const [state, formAction, isPending] = useActionState(
 <RACForm
   validationBehavior="native"
   action={formAction}
+  onSubmit={(event) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }}
   validationErrors={state.errors}
 >
 ```
@@ -123,12 +131,14 @@ const [state, formAction, isPending] = useActionState(
 
 No error map, no touched set, no blur or change handlers.
 
-### Submission is React's
+### Submission is one event handler
 
-The `action` prop takes the `formAction` from `useActionState`. React serialises the
-form and the server action receives a real `FormData` — so the rendered element
-carries `action="" encType="multipart/form-data" method="POST"`, and the form works
-**without JavaScript** as a side effect.
+`onSubmit` runs once the browser has passed every field. It hands the `FormData` to the
+`formAction` from `useActionState`, inside a transition, and the server action receives it.
+
+The `action` prop stays for browsers **without JavaScript**: the rendered element carries
+`action="" encType="multipart/form-data" method="POST"`, so the browser can post the form
+itself.
 
 The action's returned `errors`, keyed by input `name`, go to `validationErrors`, and
 React Aria routes each message to the matching field through `FormValidationContext`
@@ -136,38 +146,10 @@ React Aria routes each message to the matching field through `FormValidationCont
 by RAC, which is why `formError` carries the full list in the banner: nothing is
 silently dropped.
 
-`isPending` comes from the hook, so there is no `useTransition` and no `onSubmit`.
+`isPending` comes from the hook, so there is no `useTransition`.
 
-> ⚠️ **React resets this form once the action settles** — on any settle, including a
-> returned error. `startHostTransition` in `react-dom-client` wraps a non-null action:
->
-> ```js
-> null === action
->   ? noop
->   : function () {
->       requestFormReset$1(formFiber);
->       return action(formData);
->     };
-> ```
->
-> The reset is a native `HTMLFormElement.reset()` via `fiber.stateNode.reset()`, which
-> restores every control to its `value` attribute; React Aria also listens for the
-> resulting `reset` event in `useFormReset`, so controlled fields are restored to
-> `props.defaultValue ?? initialValue` too. **No field is exempt.** Every input here is
-> uncontrolled with no `defaultValue`, so a failed save clears the whole form.
->
-> **This is an accepted trade, not an oversight.** Native constraints catch everything
-> a user can actually fix, so a returned error means schema drift (§5) or an outage —
-> rare either way. The cost is that when it does happen, a fully typed recipe is lost
-> and has to be retyped.
->
-> **To preserve input instead**, take the other half of the guide's server-validation
-> example: echo every submitted value back in `CreateRecipeState` and seed each field
-> with `defaultValue={state.values?.…}`. React writes the `value` attribute on
-> re-render (`setDefaultValue` in `react-dom-client`, reached from `updateInput`, not
-> only on mount), so the reset then restores the submitted value rather than blank.
-> Anything added this way must be echoed **and** seeded, or that one field silently
-> blanks while its neighbours survive. See §8.
+> ⚠️ **Don't remove `onSubmit`.** With only `action`, React clears the form once the action
+> finishes, even when the save failed. §8 explains.
 
 ## 5. One authority, two mirrors, zero validators in between
 
@@ -304,7 +286,7 @@ for (let i = 0; formData.has(`ingredients.${i}.name`); i++) {
 | `steps.N`                                  | `steps[]`                           | Each row required; trimmed; blanks dropped.          |
 | `tags.N`                                   | `tags[]`                            | Blank rows dropped; key omitted when empty.          |
 | `nutrition.*` ×7                           | `nutrition.*`                       | Each independently optional.                         |
-| _(no input)_                               | `visibility`                        | Always `'private'` — no auth yet.                    |
+| _(no input)_                               | `visibility`                        | Always `'private'`, until recipes have owners.       |
 | _(no input)_                               | `schemaVersion`, `createdAt`, `_id` | Server-owned; `submit()` sets them after the spread. |
 
 Total minutes is **not a form value**. `PreparationTimesField` derives it for display
@@ -341,31 +323,33 @@ rule forbids. Optional lists (tags) can empty out entirely and start with no row
 
 ## 8. What survives a failed submit
 
-**Nothing.** React resets the form once the action settles (§4), every field is
-uncontrolled with no `defaultValue`, so a returned error leaves the user looking at an
-empty form — with the messages correctly placed on the fields that caused them.
+**Everything.** The fields, the added rows and the calculated total all stay, and the banner
+appears next to the Save button.
 
-That is deliberate. It is also the one part of the design with a real cost, so know
-when it bites:
+| Cause of a returned error          | What the banner says                                               |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| The session has ended              | Sign in, then come back and save. It links to sign-in in a new tab |
+| Database unreachable / write error | Please try again                                                   |
+| Native attributes ⇄ schema drift   | Which rules failed. Each message is also on its field (§5)         |
 
-| Cause of a returned error          | How likely                                                |
-| ---------------------------------- | --------------------------------------------------------- |
-| A rule a user can break            | Never — native constraints block submission first         |
-| Native attributes ⇄ schema drift   | Only after an unsynchronised change (§5)                  |
-| Database unreachable / write error | An outage, not an edge case — and it loses a typed recipe |
+**Why it works.** React clears a form after running its `action`, and it doesn't matter whether
+the action succeeded. `react-dom` only does that when it runs the action itself:
 
-**To preserve input**, echo and seed, per §4's note:
+```js
+null === action
+  ? noop
+  : function () {
+      requestFormReset$1(formFiber);
+      return action(formData);
+    };
+```
 
-1. add the submitted values to `CreateRecipeState` (the action already has the
-   `FormData`, so `readRecipeForm(formData)` is the echo);
-2. give every field `defaultValue={state.values?.…}`, including the controlled prep
-   and cook fields in `PreparationTimesField`;
-3. seed the repeatable molecules from the echoed rows so row counts survive too.
+Our `onSubmit` calls `preventDefault()` and runs the action in a transition of its own. React then
+passes `null` here, so nothing is cleared. New inputs need nothing extra.
 
-> ⚠️ Once that exists, **every new input must be echoed and seeded**, or it alone
-> blanks on a failed save while its neighbours survive — a silent, per-field failure
-> mode. That is the price of the `action` prop, and the reason the form does not pay it
-> today.
+**Without JavaScript** there's no `onSubmit`. A failed save reloads the page with empty fields, and
+if the session has ended, the browser lands on an error page. We don't handle that, because the
+form already needs JavaScript to add a second ingredient.
 
 ---
 
@@ -425,10 +409,10 @@ would defeat.
 | Validator rejects an API body | `422` + `details: [...]`                                                              | —                        |
 | DB down / write error         | Banner: `Sorry, we couldn't save your recipe. Please try again.`                      | `createRecipe failed: …` |
 | Malformed JSON body           | `400` + `Request body must be valid JSON`                                             | —                        |
+| Session ended                 | Banner with a link that opens sign-in in a new tab                                    | —                        |
 | Success                       | Redirect to `/`                                                                       | —                        |
 
-In every failure case React resets the form, so the user is looking at empty fields
-with the messages placed correctly on them (§8).
+In every failure case the form keeps what was typed (§8).
 
 Reaching a 121 **from the form** means the native attributes and the schema have
 drifted (§5) — the client should have caught anything a user can fix. Treat it as a
@@ -441,10 +425,7 @@ bug to reconcile. From the API it is routine.
 1. **`predev` only covers `npm run dev`.** `npm run build` / `npm start` do not attach
    the validator, so a production or CI database must have `npm run db:validator` run
    against it explicitly. A fresh volume there starts unvalidated and silent.
-2. **A failed save clears the form.** Inherent to the `action` prop (§4), accepted
-   because native validation makes a returned error rare — but an outage still costs
-   a fully typed recipe. §8 has the echo-and-seed recipe if that becomes
-   unacceptable.
+2. **Without JavaScript, a failed save clears the form** (§8).
 3. **Client messages are browser-worded.** "Please fill out this field." / "Value must
    be greater than or equal to 1." — wording varies by browser and the locale is the
    _browser's_, not the app's, which cuts against `ClientProviders`' i18n. Custom
@@ -460,24 +441,15 @@ bug to reconcile. From the API it is routine.
 6. **`preparationTimes` rules differ by path.** The form's fill-either logic always
    sends both `prep` and `cook`, and the schema `required`s all three — so an API
    client sending only `prep` gets a 422.
-7. **`visibility` has no UI.** Hard-wired to `'private'` in the shaping layer until
-   auth exists. The `RadioGroup` atom is built and unused, waiting for it.
+7. **`visibility` has no UI.** Hard-wired to `'private'` in the shaping layer until recipes
+   have owners ([authentication.md §8](./authentication.md#8-whats-done-and-whats-left), steps 6
+   and 7). The `RadioGroup` atom is built and unused, waiting for it.
 8. **No image upload.** Optional in the schema, which validates it (`oneOf` upload |
    url), but nothing in the form emits it yet.
-9. **A rejected connection is cached for the life of a dev process.**
-   `src/lib/db/client/index.ts` stores the promise from `client.connect()` in a global,
-   so if it rejects, every later request re-awaits that same rejection and the dev
-   server never recovers — even once Mongo is back. Needs a `.catch()` that clears the
-   global. It is what you hit when testing the failure path (§12).
-10. **A stray `recipecart.recipes` collection exists** alongside the real
-    `recipes.recipes`, with a validator attached and no documents. `MONGODB_DB_NAME`
-    (`recipes`) is what the app uses; the URI's `/recipecart` path is ignored by
-    `getDb()`. Harmless, but it makes a `mongosh` command that forgets
-    `getSiblingDB("recipes")` return a plausible-looking wrong answer.
-11. **No test runner.** The shaping functions are pure and the validator is
-    exercised by a script (§12), but nothing covers the browser interaction —
-    native-validation timing, row add/remove, the banner. It is the one area where a
-    regression would be silent.
+9. **No browser tests yet.** `src/app/create/actions.test.ts` covers the action, the shaping
+   functions are pure and the validator is exercised by a script (§12), but nothing covers the
+   browser interaction — native-validation timing, row add/remove, the banner, keeping what
+   was typed. It is the one area where a regression would be silent.
 
 ---
 
@@ -515,29 +487,14 @@ Assert for every case that it is **rejected**, that each `path` matches a real i
   types and assert it **never throws**; assert `_id`/`createdAt`/`schemaVersion` are
   stripped, blank optionals omitted, and `total` recomputed from its parts.
 
-**The action, end to end.** `createRecipe(prevState, formData)` can be called from a
-script — build the `FormData` by hand (wrap in an `async main()`; a file outside the
-project is treated as CJS, so top-level `await` will not compile):
+**The action, end to end.** `npm test` runs `src/app/create/actions.test.ts`, which signs in with
+a fake cookie, calls `createRecipe(prevState, formData)` and looks at the database. A plain
+script can't call the action any more, because it reads the session cookie from the request.
 
-```ts
-const fd = new FormData();
-fd.set('name', 'ACTION FD');
-fd.set('servings', '4');
-fd.set('ingredients.0.name', 'Tomatoes');
-fd.set('steps.0', 'Mix');
-await createRecipe(CREATE_RECIPE_INITIAL_STATE, fd);
-```
-
-Expect an invalid payload to **return** `{ errors, formError }` with real input names
-as keys, and a valid one to insert and then throw
-`Invariant: static generation store missing in revalidatePath` — that error is the
-proof the happy path was reached. Query the collection, then delete the document.
-
-Also pass **hostile** FormData — an empty one, and one carrying `__proto__`,
-`ingredients: "not-an-array"` and unknown keys. Every case must come back as a
-returned state with readable messages, never an unexpected throw: `readRecipeForm`
-reads only the keys it knows, each with a `''` fallback, which is what keeps
-`toRecipeInput` safe (§5).
+It also attaches the real validator and sends an empty form, and one with made-up fields such as
+`ingredients: "not-an-array"`. Both must come back as a returned state with readable messages,
+never an unexpected throw: `readRecipeForm` reads only the keys it knows, each with a `''`
+fallback, which is what keeps `toRecipeInput` safe (§5).
 
 **The API path.** Needs the dev server:
 
@@ -553,11 +510,12 @@ Expect `201`; `422` with readable `details`; `422` naming the unrecognised field
 `schemaVersion` and confirm the stored document has a generated ObjectId and
 `schemaVersion: 1`.
 
-**The wiring, from the served HTML.** These catch the §4/§5 breakages without a
-browser:
+**The wiring, from the served HTML.** These catch the §4/§5 breakages without driving a
+browser. The page needs a session, so sign in first and copy the value of the `session` cookie
+from your browser's developer tools:
 
 ```bash
-H=$(curl -s http://localhost:3000/create)
+H=$(curl -s -b "session=<value>" http://localhost:3000/create)
 echo "$H" | grep -c 'noValidate'                         # 0 — must stay native
 echo "$H" | grep -o '[^-]required=""' | wc -l             # 6
 echo "$H" | grep -o 'aria-required' | wc -l               # 0
@@ -569,7 +527,7 @@ echo "$H" | grep -oE 'name="[a-zA-Z0-9_.]+"' | sort -u
 A `noValidate`, or `aria-required` in place of `required`, means `validationBehavior`
 has slipped to `aria`, which leaves nothing blocking submission. The form **must**
 carry `action` (plus `encType="multipart/form-data" method="POST"`) — losing it means
-the `useActionState` wiring broke and submitting does nothing. The `step` counts are
+the form no longer works without JavaScript. The `step` counts are
 the guard on §9: a fractional field that loses `step="any"` silently blocks the whole
 form.
 
@@ -577,14 +535,12 @@ form.
 
 ```bash
 URI=$(grep '^MONGODB_URI=' .env.local | cut -d= -f2- | tr -d '"')
-docker exec -i recipe-cart-next-mongodb-1 mongosh "$URI" --quiet \
+docker exec -i recipe-cart-mongodb-1 mongosh "$URI" --quiet \
   --eval 'printjson(db.getSiblingDB("recipes").getCollectionInfos({name:"recipes"})[0].options)'
 ```
 
-`getSiblingDB("recipes")` is **required**: `MONGODB_DB_NAME=recipes` is what `getDb()`
-uses, while the URI's `/recipecart` path is ignored. Omit it and you read the stray
-empty `recipecart.recipes` collection (§11.9), which also has a validator attached —
-so you get a plausible answer about the wrong database.
+`getSiblingDB("recipes")` is **required**. The app picks its database with `MONGODB_DB_NAME`, not
+the connection string, so `mongosh` opens a different, empty one and the command fails there.
 
 `npm run dev` attaches it automatically via `predev`. That hook runs with `--soft`, so
 a stopped database — **or a missing `.env.local`** — warns and lets the dev server
@@ -607,16 +563,13 @@ accident:
 - A fractional quantity `2.25` submits; `1.5` servings is rejected.
 - Add and remove ingredient and step rows, then submit, and confirm the right values
   are saved (this is the row-id vs render-index contract, §7).
-- `docker compose stop mongodb`, submit, and confirm the banner appears. Expect the
-  form to be **empty** afterwards — that is §8's accepted trade, not a bug. If you
-  ever implement echo-and-seed, this is the check that proves it works.
+- `docker compose stop mongodb`, submit, and confirm the banner appears and everything
+  you typed is still there.
+- Sign out in a second tab, submit in the first, and confirm the same, with a link to sign
+  in. Then sign in through the link, go back and save.
 
-Two things to expect there, neither a bug in the form:
-
-- The failure takes **~30s** — nothing sets `serverSelectionTimeoutMS`, so the driver
-  waits out its 30-second default.
-- Afterwards the dev server keeps failing even once Mongo is back, returning an
-  instant 500 with a stale `ECONNREFUSED` (§11.8). **Restart `npm run dev`.**
+Expect the failure to take **~30s**: nothing sets `serverSelectionTimeoutMS`, so the
+driver waits out its 30-second default. Once Mongo is back, the next request works.
 
 **Always:** `npm run lint`, `npx tsc --noEmit`, `npm run format:check`, `npm run build`.
 
@@ -633,10 +586,10 @@ Two things to expect there, neither a bug in the form:
 | Add a nutrition field                  | Nothing — the `NUTRITION_KEYS` loop stops compiling until you do                                 |
 | Add a fractional numeric field         | Give it `inputMode="decimal"` so `step="any"`, or the browser blocks the whole form (§9)         |
 | Add validation to a shaping function   | Don't — it must never reject, or a 121 becomes a 500 (§5)                                        |
-| Implement echo-and-seed for values     | Then **every** new input must be echoed and seeded, or it alone blanks (§8)                      |
+| Change how the form submits            | A failed save must still keep what was typed (§8)                                                |
 | Change how a row's `name` is built     | Keep it the render index — `readRecipeForm` stops at the first gap (§6, §7)                      |
 | Touch `validationBehavior` on the Form | `required` / `noValidate` in the served HTML (§12)                                               |
-| Remove the `action` prop               | `useActionState` wiring breaks; check `action=` in the served HTML (§12)                         |
+| Remove the `action` prop               | The form stops working without JavaScript; check `action=` in the served HTML (§12)              |
 | Rename a field                         | It is the `validationErrors` key and the schema property — both, or messages stop landing        |
 | Touch `Button`'s `base` or `secondary` | The `text-2xl` contrast dependency (§9)                                                          |
 | Change `submit()`'s signature          | Both callers: the action and the API route                                                       |

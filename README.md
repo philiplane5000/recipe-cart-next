@@ -161,7 +161,7 @@ POST   /api/recipes/import       # Import recipe from URL
 - [ ] Advanced search and filtering
 - [ ] Recipe collections and tagging
 - [ ] Improved shopping list categorization
-- [ ] User accounts and authentication
+- [ ] User accounts and authentication (signing in works in development, see [docs/authentication.md](docs/authentication.md))
 
 ### Phase 3: Smart Features
 
