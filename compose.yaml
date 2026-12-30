@@ -1,3 +1,5 @@
+name: recipe-cart
+
 services:
   mongodb:
     image: mongo:8

@@ -1,29 +1,21 @@
 'use client';
 
+import type { ComponentProps } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { navLink } from '@/ui/variants/navLink.variants';
 
-interface NavLinkProps {
-  href: string;
-  children: React.ReactNode;
-}
+type NavLinkProps = Omit<ComponentProps<typeof Link>, 'className'>;
 
-export function NavLink({ href, children }: NavLinkProps) {
-  const pathname = usePathname();
-
-  const isActive = pathname === href;
+/** A link in the desktop header. */
+export function NavLink(props: NavLinkProps) {
+  const isActive = usePathname() === props.href;
 
   return (
     <Link
-      href={href}
-      className={`border-b-2 text-base font-semibold ${
-        isActive
-          ? 'text-cta border-cta border-b-2'
-          : 'border-transparent text-neutral-600 hover:opacity-80'
-      }`}
+      {...props}
+      className={navLink({ isActive })}
       aria-current={isActive ? 'page' : undefined}
-    >
-      {children}
-    </Link>
+    />
   );
 }
