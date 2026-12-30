@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronRight, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import {
   Dialog,
   DialogTrigger,
@@ -10,7 +10,7 @@ import {
   ModalOverlay,
 } from 'react-aria-components';
 import { Button } from '@/ui/components/atoms/Button';
-import { NavLink } from '@/ui/components/atoms/NavLink';
+import { MobileNavLink } from '@/ui/components/atoms/MobileNavLink';
 import { navLinks } from '@/ui/navLinks';
 
 /** `--breakpoint-md` in globals.css, which Tailwind doesn't expose to JS. */
@@ -87,14 +87,13 @@ export function MobileMenu() {
                   >
                     {navLinks.map(({ href, label, Icon }) => (
                       <li key={href}>
-                        <NavLink variant="row" href={href} onNavigate={close}>
-                          <Icon aria-hidden className="size-6 shrink-0" />
-                          <span className="flex-1">{label}</span>
-                          <ChevronRight
-                            aria-hidden
-                            className="size-5 shrink-0 rtl:rotate-180"
-                          />
-                        </NavLink>
+                        <MobileNavLink
+                          href={href}
+                          Icon={Icon}
+                          onNavigate={close}
+                        >
+                          {label}
+                        </MobileNavLink>
                       </li>
                     ))}
                   </ul>

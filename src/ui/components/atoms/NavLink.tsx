@@ -3,20 +3,18 @@
 import type { ComponentProps } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { navLink, type NavLinkVariants } from '@/ui/variants/navLink.variants';
+import { navLink } from '@/ui/variants/navLink.variants';
 
-interface NavLinkProps extends Omit<ComponentProps<typeof Link>, 'className'> {
-  /** @default 'bar' */
-  variant?: NavLinkVariants['variant'];
-}
+type NavLinkProps = Omit<ComponentProps<typeof Link>, 'className'>;
 
-export function NavLink({ variant, ...props }: NavLinkProps) {
+/** A link in the desktop header. */
+export function NavLink(props: NavLinkProps) {
   const isActive = usePathname() === props.href;
 
   return (
     <Link
       {...props}
-      className={navLink({ variant, isActive })}
+      className={navLink({ isActive })}
       aria-current={isActive ? 'page' : undefined}
     />
   );

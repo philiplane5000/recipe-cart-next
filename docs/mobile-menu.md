@@ -35,15 +35,15 @@ five jobs whenever it changes.
 
 ## 2. Reading the PR in order
 
-| Read                                                                                                                           | What to notice                                                           | Section |
-| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ------- |
-| [`navLinks.ts`](../src/ui/navLinks.ts)                                                                                         | One list of links feeds both the desktop header and the menu             | §8      |
-| [`MainNavigation.tsx`](../src/ui/components/organisms/MainNavigation.tsx)                                                      | Desktop links and hamburger are both rendered, and CSS shows one of them | §8      |
-| [`MobileMenu.tsx`](../src/ui/components/organisms/MobileMenu.tsx)                                                              | The dialog. Most of this guide is about this file                        | §3–§7   |
-| [`NavLink.tsx`](../src/ui/components/atoms/NavLink.tsx)                                                                        | `aria-current="page"` marks the current page                             | §8      |
-| [`navLink.variants.ts`](../src/ui/variants/navLink.variants.ts)                                                                | The current page gets a line as well as a color                          | §8      |
-| [`create/page.tsx`](../src/app/create/page.tsx)                                                                                | Its own page title, so screen readers have something to announce         | §8      |
-| [`FooterLink.tsx`](../src/ui/components/atoms/FooterLink.tsx), [`Copyright.tsx`](../src/ui/components/molecules/Copyright.tsx) | Text dark enough to pass AA                                              | §9      |
+| Read                                                                                                                                         | What to notice                                                           | Section |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------- |
+| [`navLinks.ts`](../src/ui/navLinks.ts)                                                                                                       | One list of links feeds both the desktop header and the menu             | §8      |
+| [`MainNavigation.tsx`](../src/ui/components/organisms/MainNavigation.tsx)                                                                    | Desktop links and hamburger are both rendered, and CSS shows one of them | §8      |
+| [`MobileMenu.tsx`](../src/ui/components/organisms/MobileMenu.tsx)                                                                            | The dialog. Most of this guide is about this file                        | §3–§7   |
+| [`NavLink.tsx`](../src/ui/components/atoms/NavLink.tsx), [`MobileNavLink.tsx`](../src/ui/components/atoms/MobileNavLink.tsx)                 | `aria-current="page"` marks the current page                             | §8      |
+| [`navLink.variants.ts`](../src/ui/variants/navLink.variants.ts), [`mobileNavLink.variants.ts`](../src/ui/variants/mobileNavLink.variants.ts) | The current page gets a line as well as a color                          | §8      |
+| [`create/page.tsx`](../src/app/create/page.tsx)                                                                                              | Its own page title, so screen readers have something to announce         | §8      |
+| [`FooterLink.tsx`](../src/ui/components/atoms/FooterLink.tsx), [`Copyright.tsx`](../src/ui/components/molecules/Copyright.tsx)               | Text dark enough to pass AA                                              | §9      |
 
 The deleted files, `SearchBar.tsx` and `AccountButton.tsx`, were controls that did
 nothing. A button that does nothing is an accessibility problem too: a screen reader
