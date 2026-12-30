@@ -54,6 +54,25 @@ cp .env.local.example .env.local
 # Edit .env.local with your MongoDB connection string and credentials
 ```
 
+## AI-Assisted Development
+
+We encourage using [OpenSpec](https://github.com/Fission-AI/OpenSpec) when you build features with an AI coding agent. You agree on what to build before any code is written, and the specs stay in [`openspec/`](openspec/) as a record of how the app should behave.
+
+Set it up once per machine:
+
+```bash
+npm install -g @fission-ai/openspec
+openspec init --scope global --tools claude # or cursor, codex, etc.
+```
+
+Then, in your agent:
+
+1. `/openspec-propose "your idea"` drafts a proposal, specs, and tasks for you to review.
+2. `/openspec-apply-change` implements the tasks.
+3. `/openspec-archive-change` updates the main specs and archives the change.
+
+Not sure which one you need? Type `/openspec` and say what you want. Small fixes don't need a proposal.
+
 ## Tech Stack
 
 - **Framework**: [Next.js](https://nextjs.org/) - React framework with TypeScript
