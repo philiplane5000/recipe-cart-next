@@ -9,6 +9,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "seed": "tsx --env-file=.env --env-file=.env.local src/models/recipe/seedRecipes.ts",
@@ -36,11 +38,13 @@
     "eslint": "^10.17.0",
     "eslint-config-next": "16.5.3",
     "eslint-config-prettier": "^10.2.0",
+    "jose": "^6.3.1",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
-    "typescript": "npm:@typescript/typescript6@^6.0.2"
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "@types/react": "19.3.4",
