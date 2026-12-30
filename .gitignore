@@ -48,5 +48,4 @@ Thumbs.db
 # yarn-error.log*
 
 # Redocly-installed skills for non-Claude agents (Claude uses .claude/skills)
-.agents/skills/redocly-*/
-.agents/skills/recheck-*/
+.agents/
