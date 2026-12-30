@@ -1,4 +1,5 @@
 import client from '@/lib/db/client';
+import { describeError } from '@/lib/serverError';
 
 export async function GET() {
   try {
@@ -11,8 +12,8 @@ export async function GET() {
     }
 
     return Response.json({ ping: false }, { status: 500 });
-  } catch (err) {
-    console.error(err);
+  } catch (reason) {
+    console.error('Ping failed:', describeError(reason));
     return Response.json({ ping: false }, { status: 500 });
   }
 }

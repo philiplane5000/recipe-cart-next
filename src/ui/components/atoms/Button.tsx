@@ -15,7 +15,8 @@ export interface ButtonProps extends RACButtonProps {
     | 'coral-strong'
     | 'tertiary'
     | 'destructive'
-    | 'quiet';
+    | 'quiet'
+    | 'link';
 }
 
 const button = tv({
@@ -40,6 +41,9 @@ const button = tv({
         'bg-coral-600 hover:bg-coral-700 pressed:bg-coral-800 text-text-on-dark',
       quiet:
         'border-0 bg-transparent hover:bg-cream-200 pressed:bg-cream-300 text-primary-800',
+      // Matches the header links, in navLink.variants.ts. They have a 2px line under the
+      // text, so the bottom padding keeps this level with them.
+      link: 'border-0 px-0 pb-0.5 font-semibold text-neutral-600 hover:text-text pressed:text-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cta',
     },
     isDisabled: {
       true: 'border-transparent opacity-50 cursor-default',
@@ -62,7 +66,7 @@ const button = tv({
 
 /** Light-filled variants need a dark spinner; `isPending` makes text
  *  transparent, so `currentColor` can't be used. */
-const DARK_SPINNER_VARIANTS = new Set(['tertiary', 'coral', 'quiet']);
+const DARK_SPINNER_VARIANTS = new Set(['tertiary', 'coral', 'quiet', 'link']);
 
 export function Button(props: ButtonProps) {
   return (

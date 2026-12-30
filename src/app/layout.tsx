@@ -1,6 +1,8 @@
 import { headers } from 'next/headers';
 import type { Metadata } from 'next';
 import { isRTL } from 'react-aria-components';
+import { looksSignedIn } from '@/lib/auth/session';
+import { preferredLanguage } from '@/lib/preferredLanguage';
 import { ClientProviders } from './provider';
 import { lora, nunitoSans } from './fonts';
 import './globals.css';
@@ -19,8 +21,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const acceptLanguage = (await headers()).get('accept-language');
-  const lang = acceptLanguage?.split(/[,;]/)[0] || 'en-US';
+  const lang = preferredLanguage((await headers()).get('accept-language'));
   return (
     // The font classes must be on <html>: globals.css reads their variables on :root.
     <html
@@ -30,7 +31,7 @@ export default async function RootLayout({
     >
       <body className="antialiased">
         <header className="border-line-subtle h-20 w-full border-b px-2">
-          <MainNavigation />
+          <Navigation />
         </header>
 
         <main className="mx-auto max-w-7xl px-2">
@@ -43,4 +44,9 @@ export default async function RootLayout({
       </body>
     </html>
   );
+}
+
+/** Separate from the layout, so that the page doesn't wait for the session lookup. */
+async function Navigation() {
+  return <MainNavigation isSignedIn={await looksSignedIn()} />;
 }

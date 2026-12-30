@@ -1,4 +1,4 @@
-import { MongoClient, Db, type MongoClient as TMongoClient } from 'mongodb';
+import { MongoClient, type Db } from 'mongodb';
 
 if (!process.env.MONGODB_URI) {
   throw new Error('Missing environment variable: "MONGODB_URI"');
@@ -21,29 +21,21 @@ const options = {
   authSource: 'admin',
 };
 
-// Define a global type to persist the client in development
-const globalObject = global as typeof globalThis & {
-  _mongoClientPromise?: Promise<TMongoClient>;
+// Kept on globalThis so every copy of this module shares it: Next bundles pages and
+// route handlers separately, and reloads modules in development.
+const globalObject = globalThis as typeof globalThis & {
+  _mongoClient?: MongoClient;
 };
 
 /**
- * Ensures a single, cached connection to the MongoDB cluster
- * @returns the client instance
+ * Returns the one MongoDB client this server process uses, connected.
+ *
+ * Safe to call for every query: `connect()` does nothing when already connected, and
+ * tries again if an earlier attempt failed.
  */
-export default async function getMongoClient(): Promise<TMongoClient> {
-  // In Production: Always create a new client (serverless/cold start friendly)
-  if (process.env.NODE_ENV === 'production') {
-    const client = new MongoClient(uri, options);
-    return client.connect();
-  }
-
-  // In Development: Use a global variable to preserve the connection across HMR
-  if (!globalObject._mongoClientPromise) {
-    const client = new MongoClient(uri, options);
-    globalObject._mongoClientPromise = client.connect();
-  }
-
-  return globalObject._mongoClientPromise;
+export default async function getMongoClient(): Promise<MongoClient> {
+  globalObject._mongoClient ??= new MongoClient(uri, options);
+  return globalObject._mongoClient.connect();
 }
 
 /**

@@ -2,12 +2,14 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { getSession } from '@/lib/auth/session';
 import {
   describeDocumentValidationFailure,
   toFieldErrors,
   toMessages,
 } from '@/lib/db/documentValidation';
 import { submit } from '@/lib/db/recipes';
+import { describeError } from '@/lib/serverError';
 import {
   readRecipeForm,
   toRecipeInput,
@@ -15,7 +17,7 @@ import {
 } from '@/models/recipe/form';
 
 /**
- * Persists a recipe and redirects home.
+ * Persists a signed-in person's recipe and redirects home.
  *
  * Signature and return shape follow React Aria's Forms guide for server functions:
  * `(prevState, formData)`, wired to `<Form action={formAction}>` through
@@ -26,6 +28,12 @@ import {
  * caller: a server action is a public HTTP endpoint, and `readRecipeForm` reads only
  * the keys it knows with a `''` fallback, so a crafted payload cannot produce a
  * value of an unexpected type further down.
+ *
+ * ## Who can call it
+ *
+ * Being a public endpoint, it checks the session itself; the page's own check doesn't
+ * cover it. If the session has ended it returns an error rather than redirecting, so the
+ * recipe stays on screen while they sign in again in another tab.
  *
  * ## Validation
  *
@@ -46,9 +54,17 @@ export async function createRecipe(
   formData: FormData,
 ): Promise<CreateRecipeState> {
   try {
+    if (!(await getSession())) {
+      return {
+        errors: {},
+        formError:
+          "You've been signed out, so your recipe isn't saved yet. Sign in, then come back to this tab and save it.",
+        needsSignIn: true,
+      };
+    }
     await submit(toRecipeInput(readRecipeForm(formData)));
   } catch (reason) {
-    console.error('createRecipe failed:', reason);
+    console.error('createRecipe failed:', describeError(reason));
 
     const issues = describeDocumentValidationFailure(reason);
     if (issues) {

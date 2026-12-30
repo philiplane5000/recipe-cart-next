@@ -1,5 +1,5 @@
 'use client';
-import { useActionState } from 'react';
+import { startTransition, useActionState } from 'react';
 import { Form as RACForm } from 'react-aria-components';
 import { DESCRIPTION_MAX_LENGTH } from '@/models/recipe';
 import {
@@ -7,6 +7,7 @@ import {
   type CreateRecipeState,
 } from '@/models/recipe/form';
 import { Button } from '@/ui/components/atoms/Button';
+import { NewTabLink } from '@/ui/components/atoms/NewTabLink';
 import { NumberField } from '@/ui/components/atoms/NumberField';
 import { TextArea } from '@/ui/components/atoms/TextArea';
 import { TextField } from '@/ui/components/atoms/TextField';
@@ -60,26 +61,19 @@ const NUTRITION_MACROS = [
  *
  * ## How submission works
  *
- * The React Aria Forms guide's server-function pattern, verbatim: the action is wired
- * to `<Form action={formAction}>` via `useActionState`, and its returned `errors`
- * (keyed by input `name`) go to `validationErrors`, which routes each message to its
- * field. React serialises the form and the action receives the `FormData` on the
- * server, so nothing here reads the DOM and `isPending` comes from the hook.
+ * The React Aria Forms guide's server-function pattern: `useActionState` runs the
+ * action, and its returned `errors` (keyed by input `name`) go to `validationErrors`,
+ * which routes each message to its field. The action receives the `FormData` on the
+ * server, and `isPending` comes from the hook.
  *
- * > ⚠️ **React resets this form once the action settles** — on any settle, including
- * > a returned error. That is inherent to the `action` prop: `startHostTransition`
- * > wraps a non-null action with `requestFormReset`. Every field is uncontrolled with
- * > no `defaultValue`, so a failed save clears the whole form and the user retypes.
- * >
- * > That is an accepted trade: native constraints catch everything a user can
- * > actually fix, so a returned error means either schema drift or an outage. To
- * > preserve input instead, echo each submitted value back in `CreateRecipeState` and
- * > seed every field with `defaultValue` — the pattern the guide's server-validation
- * > example shows. See docs/create-recipe-form.md §8.
+ * > ⚠️ **`onSubmit` is what keeps the recipe on screen when a save fails.** React clears
+ * > a form once its `action` finishes, even with an error. It doesn't clear one that we
+ * > submit ourselves. `action` stays for browsers without JavaScript. See
+ * > docs/create-recipe-form.md §8.
  *
- * Visibility is intentionally NOT surfaced yet — there's no auth or per-user
- * ownership, so "public" would be meaningless; `toRecipeInput` hard-wires 'private'.
- * Resurface the RadioGroup atom here once auth lands.
+ * Visibility is intentionally NOT surfaced yet, because recipes have no owner;
+ * `toRecipeInput` hard-wires 'private'. The RadioGroup atom is waiting for step 7 in
+ * docs/authentication.md §8.
  *
  * Deferred to a follow-up PR: image (optional in the schema, so save works without
  * it).
@@ -97,18 +91,14 @@ export function CreateRecipeForm({ action }: CreateRecipeFormProps) {
       // database is the authority; these attributes are the inline UX for it.
       validationBehavior="native"
       action={formAction}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
       validationErrors={state.errors}
       className="flex flex-col gap-6"
     >
-      {state.formError && (
-        <div
-          role="alert"
-          className="border-error/40 bg-error/10 text-error-text rounded-xl border px-4 py-3 text-sm"
-        >
-          {state.formError}
-        </div>
-      )}
-
       {/* Basics — name (required), description (required) */}
       <fieldset className="border-line bg-surface-raised rounded-2xl border p-6">
         <legend className="text-text-secondary px-2 text-sm font-medium">
@@ -226,6 +216,20 @@ export function CreateRecipeForm({ action }: CreateRecipeFormProps) {
 
       {/* Image (optional, oneOf upload | url) is intentionally deferred to a
           follow-up PR. It's optional in the schema, so recipes save without it. */}
+
+      {/* Next to the button, because the top of a form this long is out of view by now.
+          Hidden while saving, so that a second failure is noticed and read out again. */}
+      {state.formError && !isPending && (
+        <div
+          role="alert"
+          className="border-error/40 bg-error/10 text-error-text flex flex-col items-start gap-2 rounded-xl border px-4 py-3 text-sm"
+        >
+          <p className="m-0">{state.formError}</p>
+          {state.needsSignIn && (
+            <NewTabLink href="/auth/login">Sign in</NewTabLink>
+          )}
+        </div>
+      )}
 
       <div className="flex justify-end">
         {/* isPending only — RAC blocks the press, swaps type to "button" so it
