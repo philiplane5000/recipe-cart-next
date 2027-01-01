@@ -5,6 +5,12 @@ order: 2000
 headers:
   - key: Content-Type
     value: application/json
+  - key: Origin
+    value: '{{base_url}}'
+    description: Shows that the request comes from the app. Browsers do this themselves
+  - key: Cookie
+    value: 'session={{session_id}}'
+    description: Your session. See session_id in the environment
 body:
   type: json
   content: |-
@@ -45,6 +51,12 @@ body:
       "tags": ["breakfast", "healthy", "quick"]
     }
 scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      if (!pm.variables.get("session_id")) {
+        console.warn("session_id is empty, so expect a 401. See its description in the environment.");
+      }
   - type: afterResponse
     language: text/javascript
     code: |-

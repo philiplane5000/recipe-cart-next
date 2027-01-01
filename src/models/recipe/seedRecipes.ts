@@ -1,6 +1,8 @@
 import { MongoClient } from 'mongodb';
-import type { WithoutId } from 'mongodb';
+import type { Db, WithoutId } from 'mongodb';
 import type { RecipeDocument } from '@/models/recipe';
+import type { UserDocument } from '@/models/user';
+import { isLocalDatabase } from './isLocalDatabase';
 
 const MONGODB_URI = process.env.MONGODB_URI!;
 const MONGODB_DB_NAME = process.env.MONGODB_DB_NAME!;
@@ -9,7 +11,7 @@ const COLLECTION = 'recipes';
 
 type SeedRecipe = WithoutId<RecipeDocument>;
 
-const recipes: Omit<SeedRecipe, 'createdAt'>[] = [
+const recipes: Omit<SeedRecipe, 'createdAt' | 'contributorId'>[] = [
   {
     name: 'Classic Chocolate Chip Cookies',
     description:
@@ -380,18 +382,50 @@ const recipes: Omit<SeedRecipe, 'createdAt'>[] = [
   },
 ];
 
+/**
+ * Replaces every recipe with the samples above, for working on the app locally.
+ *
+ * It deletes other recipes too, so it only runs against a database on this machine.
+ * The samples belong to the local user, because every recipe needs an owner.
+ *
+ * Run: npm run seed
+ */
 async function seed() {
   if (!MONGODB_URI) throw new Error('Missing MONGODB_URI');
   if (!MONGODB_DB_NAME) throw new Error('Missing MONGODB_DB_NAME');
 
   const client = new MongoClient(MONGODB_URI, { appName: MONGODB_APP_NAME });
-  await client.connect();
+  if (!isLocalDatabase(client)) {
+    throw new Error(
+      'MONGODB_URI is not on this machine. Seeding deletes every recipe, so it only runs locally.',
+    );
+  }
 
-  const db = client.db(MONGODB_DB_NAME);
+  try {
+    await replaceRecipes(client.db(MONGODB_DB_NAME));
+  } finally {
+    await client.close();
+  }
+}
+
+async function replaceRecipes(db: Db) {
+  const owner = await db
+    .collection<UserDocument>('users')
+    .findOne({}, { sort: { createdAt: 1 } });
+  if (!owner) {
+    throw new Error(
+      'The recipes need an owner. Sign in to the app once, then run this again.',
+    );
+  }
+
   const collection = db.collection<SeedRecipe>(COLLECTION);
 
   const now = new Date();
-  const docs: SeedRecipe[] = recipes.map((r) => ({ ...r, createdAt: now }));
+  const docs: SeedRecipe[] = recipes.map((recipe) => ({
+    ...recipe,
+    contributorId: owner._id,
+    createdAt: now,
+  }));
 
   await collection.deleteMany({});
   await collection.insertMany(docs);
@@ -399,7 +433,9 @@ async function seed() {
   console.log(
     `Inserted ${docs.length} recipes into ${MONGODB_DB_NAME}/${COLLECTION}`,
   );
-  await client.close();
 }
 
-seed().catch(console.error);
+seed().catch((reason) => {
+  console.error(reason instanceof Error ? reason.message : reason);
+  process.exitCode = 1;
+});

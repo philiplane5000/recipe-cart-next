@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getRecipe } from '@/lib/db/recipes';
+import { getRecipe } from '@/lib/recipes';
 import { RecipeHeader } from '@/ui/components/organisms/RecipeHeader';
 import { RecipeIngredients } from '@/ui/components/organisms/RecipeIngredients';
 import { RecipeMethod } from '@/ui/components/organisms/RecipeMethod';

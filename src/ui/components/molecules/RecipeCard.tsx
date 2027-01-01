@@ -2,8 +2,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { tv, type VariantProps } from 'tailwind-variants';
 import { H3 } from '@/ui/components/atoms/H3';
+import { PrivateBadge } from '@/ui/components/molecules/PrivateBadge';
 import { recipeImageUrl } from '@/models/recipe/image';
-import type { RecipeDocument } from '@/models/recipe';
+import type { VisibleRecipe } from '@/models/recipe';
 
 const card = tv({
   slots: {
@@ -25,7 +26,7 @@ const card = tv({
 type RecipeCardSize = NonNullable<VariantProps<typeof card>['size']>;
 
 interface RecipeCardProps {
-  recipe: RecipeDocument;
+  recipe: VisibleRecipe;
   size?: RecipeCardSize;
 }
 
@@ -34,7 +35,7 @@ const SIZES: Record<RecipeCardSize, string> = {
   small: '(min-width: 768px) 33vw, 100vw',
 };
 
-function formatMeta(recipe: RecipeDocument): string {
+function formatMeta(recipe: VisibleRecipe): string {
   const parts: string[] = [];
   const tag = recipe.tags?.[0];
   if (tag) parts.push(tag);
@@ -47,13 +48,15 @@ export function RecipeCard({ recipe, size = 'small' }: RecipeCardProps) {
   const styles = card({ size });
   const meta = formatMeta(recipe);
   const imageSrc = recipeImageUrl(recipe.image);
+  const isPrivate = recipe.visibility === 'private';
 
   return (
     // TODO(a11y): no visible focus-visible ring on the Link — keyboard users get only the browser default.
     // TODO(a11y): aria-label here overrides the link's accessible name, so the meta line ("Appetizer · 15 min prep") is not announced. Decide if meta should be discoverable or remain decorative.
     <Link
       href={`/recipes/${recipe._id.toString()}`}
-      aria-label={recipe.name}
+      // Replaces everything inside the link, so it has to mention the badge too.
+      aria-label={isPrivate ? `${recipe.name}, private` : recipe.name}
       className={styles.root()}
     >
       <div className={styles.imageWrap()}>
@@ -66,6 +69,7 @@ export function RecipeCard({ recipe, size = 'small' }: RecipeCardProps) {
             className={styles.image()}
           />
         )}
+        {isPrivate && <PrivateBadge className="absolute start-3 top-3" />}
       </div>
       {meta && <div className={styles.meta()}>{meta}</div>}
       <H3 size="h5" weight="strong" className="m-0 tracking-tight">

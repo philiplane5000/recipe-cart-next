@@ -2,6 +2,7 @@ import {
   type Ingredient,
   type NutritionInfo,
   type RecipeInput,
+  type RecipeVisibility,
 } from '@/models/recipe';
 
 /**
@@ -23,6 +24,7 @@ export type RecipeFormScalars = {
   name: string;
   description: string;
   servings: string;
+  visibility: string;
 };
 
 export type RecipeFormIngredient = {
@@ -72,9 +74,8 @@ export const NUTRITION_KEYS = [
  * renders row names from the render index, so those keys stay contiguous; a list
  * the user emptied simply yields `[]`, with no special case.
  *
- * Fields the form does not submit are absent by design and must stay that way:
- * total minutes is derived for display only, and `visibility` is set in
- * `toRecipeInput`.
+ * Total minutes is absent by design and must stay that way: the form only derives it for
+ * display, and doesn't submit it.
  */
 export function readRecipeForm(formData: FormData): RecipeFormValues {
   const field = (key: string) => String(formData.get(key) ?? '');
@@ -104,6 +105,7 @@ export function readRecipeForm(formData: FormData): RecipeFormValues {
     name: field('name'),
     description: field('description'),
     servings: field('servings'),
+    visibility: field('visibility'),
     preparationTimes: {
       prep: field('preparationTimes.prep'),
       cook: field('preparationTimes.cook'),
@@ -160,9 +162,9 @@ export function toRecipeInput(values: RecipeFormValues): RecipeInput {
     name: values.name.trim(),
     description: values.description.trim(),
     servings: Number(values.servings),
-    // No visibility control yet, because recipes have no owner. That's steps 6 and 7 in
-    // docs/authentication.md §8.
-    visibility: 'private',
+    // Nobody should publish a recipe by leaving something out. Cast, not trust: the
+    // collection validator refuses anything that isn't a visibility.
+    visibility: (values.visibility || 'private') as RecipeVisibility,
     ingredients,
     steps,
     ...(tags.length ? { tags } : {}),

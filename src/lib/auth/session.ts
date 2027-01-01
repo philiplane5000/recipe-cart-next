@@ -1,4 +1,5 @@
 import 'server-only';
+import type { ObjectId } from 'mongodb';
 import { cookies } from 'next/headers';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { cache } from 'react';
@@ -34,14 +35,15 @@ export async function requireUser(returnTo: string): Promise<SessionDocument> {
 }
 
 /**
- * Whether to show "Sign out" or "Sign in". Not for protecting anything.
+ * Returns the `userId` of whoever sent this request, for choosing what to show them. Not
+ * for protecting anything.
  *
- * It says no if the lookup fails, because the header is on every page and shouldn't take
- * them all down.
+ * It returns null if the lookup fails as well as if they're signed out, so that a page
+ * anyone can see still works. Use it only where null means showing less.
  */
-export async function looksSignedIn(): Promise<boolean> {
+export async function viewerId(): Promise<ObjectId | null> {
   try {
-    return (await getSession()) !== null;
+    return (await getSession())?.userId ?? null;
   } catch (error) {
     unstable_rethrow(error); // Next.js uses errors as signals, so let those through.
     logAuthEvent({
@@ -49,6 +51,11 @@ export async function looksSignedIn(): Promise<boolean> {
       outcome: 'failure',
       reason: reasonCode(error),
     });
-    return false;
+    return null;
   }
+}
+
+/** Whether to show "Sign out" or "Sign in". Like `viewerId()`, not for protecting anything. */
+export async function looksSignedIn(): Promise<boolean> {
+  return (await viewerId()) !== null;
 }

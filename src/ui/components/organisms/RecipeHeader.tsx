@@ -2,12 +2,13 @@ import Image from 'next/image';
 import { Badge } from '@/ui/components/atoms/Badge';
 import { H1 } from '@/ui/components/atoms/H1';
 import { FavoriteButton } from '@/ui/components/molecules/FavoriteButton';
+import { PrivateBadge } from '@/ui/components/molecules/PrivateBadge';
 import { RecipeStats } from '@/ui/components/molecules/RecipeStats';
 import { recipeImageUrl } from '@/models/recipe/image';
-import type { RecipeDocument } from '@/models/recipe';
+import type { VisibleRecipe } from '@/models/recipe';
 
 interface RecipeHeaderProps {
-  recipe: RecipeDocument;
+  recipe: VisibleRecipe;
 }
 
 export function RecipeHeader({ recipe }: RecipeHeaderProps) {
@@ -19,6 +20,10 @@ export function RecipeHeader({ recipe }: RecipeHeaderProps) {
   return (
     <header className="flex flex-col gap-8 sm:flex-row">
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-4 p-4">
+        {recipe.visibility === 'private' && (
+          <PrivateBadge className="self-start" />
+        )}
+
         {tags.length > 0 && (
           // role="list": Tailwind's preflight sets list-style: none, which makes
           // Safari/VoiceOver drop the list semantics unless the role is explicit.

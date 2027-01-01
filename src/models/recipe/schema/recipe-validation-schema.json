@@ -4,6 +4,7 @@
     "additionalProperties": false,
     "required": [
       "_id",
+      "contributorId",
       "createdAt",
       "description",
       "ingredients",
@@ -79,8 +80,7 @@
         "enum": ["private", "public"]
       },
       "contributorId": {
-        "bsonType": "string",
-        "minLength": 1
+        "bsonType": "objectId"
       },
       "image": {
         "oneOf": [

@@ -2,6 +2,10 @@ $kind: http-request
 method: GET
 url: '{{base_url}}/api/recipes/:id'
 order: 3000
+headers:
+  - key: Cookie
+    value: 'session={{session_id}}'
+    description: Only needed for your own private recipes. See session_id in the environment
 pathVariables:
   - key: id
     value: '{{recipe_id}}'
@@ -30,4 +34,5 @@ scripts:
         pm.expect(recipe).to.have.property("steps").that.is.an("array").with.length.above(0);
         pm.expect(recipe).to.have.property("servings").that.is.a("number");
         pm.expect(recipe).to.have.property("visibility").that.is.oneOf(["private", "public"]);
+        pm.expect(recipe).to.not.have.property("contributorId");
       });

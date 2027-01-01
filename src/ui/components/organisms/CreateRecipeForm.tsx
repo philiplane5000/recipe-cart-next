@@ -9,6 +9,7 @@ import {
 import { Button } from '@/ui/components/atoms/Button';
 import { NewTabLink } from '@/ui/components/atoms/NewTabLink';
 import { NumberField } from '@/ui/components/atoms/NumberField';
+import { RadioGroup } from '@/ui/components/atoms/RadioGroup';
 import { TextArea } from '@/ui/components/atoms/TextArea';
 import { TextField } from '@/ui/components/atoms/TextField';
 import { IngredientsField } from '@/ui/components/molecules/IngredientsField';
@@ -71,9 +72,7 @@ const NUTRITION_MACROS = [
  * > submit ourselves. `action` stays for browsers without JavaScript. See
  * > docs/create-recipe-form.md §8.
  *
- * Visibility is intentionally NOT surfaced yet, because recipes have no owner;
- * `toRecipeInput` hard-wires 'private'. The RadioGroup atom is waiting for step 7 in
- * docs/authentication.md §8.
+ * Visibility starts as private, so that nobody publishes a recipe by accident.
  *
  * Deferred to a follow-up PR: image (optional in the schema, so save works without
  * it).
@@ -121,8 +120,7 @@ export function CreateRecipeForm({ action }: CreateRecipeFormProps) {
         </div>
       </fieldset>
 
-      {/* Details — servings (required), preparationTimes (optional).
-          Visibility is omitted for now; see the component doc above. */}
+      {/* Details — servings (required), preparationTimes (optional), visibility */}
       <fieldset className="border-line bg-surface-raised rounded-2xl border p-6">
         <legend className="text-text-secondary px-2 text-sm font-medium">
           Details
@@ -138,6 +136,23 @@ export function CreateRecipeForm({ action }: CreateRecipeFormProps) {
             isRequired
           />
           <PreparationTimesField />
+          <RadioGroup
+            name="visibility"
+            label="Visibility"
+            defaultValue="private"
+            options={[
+              {
+                value: 'private',
+                label: 'Private',
+                description: 'Only you can see it',
+              },
+              {
+                value: 'public',
+                label: 'Public',
+                description: 'Anyone can see it, even without signing in',
+              },
+            ]}
+          />
         </div>
       </fieldset>
 

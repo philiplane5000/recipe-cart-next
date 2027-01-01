@@ -44,7 +44,8 @@ export interface Recipe {
   servings: number;
   steps: string[];
   visibility: RecipeVisibility;
-  contributorId?: string; // UUID string representing the user who contributed the recipe
+  /** Whose recipe it is: the `_id` of their record in `users`. */
+  contributorId: ObjectId;
   image?: RecipeImage;
   /** Nutritional information per serving */
   nutrition?: NutritionInfo;
@@ -59,8 +60,15 @@ export interface Recipe {
 export type RecipeDocument = Recipe & { _id: ObjectId; createdAt: Date };
 
 /**
+ * A recipe as it's read for someone who may see it. It leaves the owner out, so that no
+ * page or API answer can reveal it. A private one is always the viewer's own.
+ */
+export type VisibleRecipe = Omit<RecipeDocument, 'contributorId'>;
+
+/**
  * A recipe as a caller supplies it for insertion. `submit()` owns `schemaVersion`
  * (and `createdAt`/`_id`), setting them after spreading the caller's object, so
- * requiring them here would be a fiction.
+ * requiring them here would be a fiction. It takes the owner separately, because that
+ * comes from the session and never from the caller's data.
  */
-export type RecipeInput = Omit<Recipe, 'schemaVersion'>;
+export type RecipeInput = Omit<Recipe, 'schemaVersion' | 'contributorId'>;
