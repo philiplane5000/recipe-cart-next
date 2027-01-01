@@ -13,11 +13,10 @@ npm run lint         # ESLint check
 npm run format       # Prettier write (auto-sorts Tailwind classes)
 npm run format:check # Prettier check without writing
 npm run lint:api     # Redocly lint of the OpenAPI spec (postman/specs/)
+npm test             # Vitest (needs the local MongoDB; uses its own `recipes_test` database)
 ```
 
-No test runner is configured yet.
-
-**Local MongoDB** (required for API routes):
+**Local MongoDB** (required for API routes and tests):
 
 ```bash
 docker compose up -d   # Start MongoDB 8 on port 27017
@@ -26,10 +25,10 @@ docker compose up -d   # Start MongoDB 8 on port 27017
 Set `MONGODB_URI` in `.env.local`:
 
 ```
-MONGODB_URI="mongodb://recipe-admin:Gr33np3As@localhost:27017/recipecart?authSource=admin"
+MONGODB_URI="mongodb://recipe-admin:Gr33np3As@localhost:27017/?authSource=admin"
 ```
 
-`.env` is committed and contains `MONGODB_APP_NAME`, `MONGODB_DB_NAME`, and Docker credentials. `.env.local` is gitignored and must be created locally.
+`.env` is committed and contains `MONGODB_APP_NAME`, `MONGODB_DB_NAME`, and Docker credentials. `.env.local` is gitignored and must be created locally. Signing in also needs `APP_URL` and the `COGNITO_*` values listed in `.env.local.example`.
 
 ## Architecture
 
@@ -50,7 +49,15 @@ export async function GET(
 }
 ```
 
-MongoDB connection (`src/lib/db/client/`) uses a global singleton in development (HMR-safe) and a fresh client per invocation in production (serverless). The `recipes` collection is typed against `RecipeDocument` in `src/models/recipe/`.
+The MongoDB connection (`src/lib/db/client/`) is one client per server process, kept on `globalThis` so that separately bundled routes and hot reloads share it. The `recipes` collection is typed against `RecipeDocument` in `src/models/recipe/`.
+
+### Authentication
+
+Sign-in uses Amazon Cognito's managed login and our own sessions in MongoDB. `docs/authentication.md` has the design and the remaining steps. The flow is `src/app/auth/login` → Cognito → `src/app/auth/callback`, and everything that talks to Cognito is in `src/lib/auth/oidc.ts`. Signing out is a POST to `src/app/auth/logout`.
+
+To protect a page, call `requireUser()` from `src/lib/auth/session.ts` and add its path to `src/proxy.ts`, which is only a shortcut. Server Actions and Route Handlers each check `getSession()` themselves, because a page's check doesn't cover them. `looksSignedIn()` is only for choosing what to show. A Route Handler that changes something for a signed-in person must check `isSameOrigin()` first, because Next.js only does that for Server Actions.
+
+Never log an error from `openid-client`: it carries the ID token's contents, which can include an email address. Use `reasonCode()` and `logAuthEvent()` from `src/lib/auth/log.ts`.
 
 ### API Documentation
 

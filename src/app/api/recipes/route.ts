@@ -3,6 +3,7 @@ import {
   toMessages,
 } from '@/lib/db/documentValidation';
 import { listAll, submit } from '@/lib/db/recipes';
+import { serverError } from '@/lib/serverError';
 import { normalizeRecipeBody } from '@/models/recipe/normalize';
 import type { RecipeInput } from '@/models/recipe';
 
@@ -43,11 +44,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const message =
-      reason instanceof Error ? reason.message : 'Unexpected error';
-    console.error(message);
-
-    return Response.json({ error: message }, { status: 500 });
+    return serverError(reason);
   }
 }
 
@@ -59,10 +56,6 @@ export async function GET() {
     const result = await listAll();
     return Response.json(result);
   } catch (reason) {
-    const message =
-      reason instanceof Error ? reason.message : 'Unexpected error';
-    console.error(message);
-
-    return Response.json({ error: message }, { status: 500 });
+    return serverError(reason);
   }
 }

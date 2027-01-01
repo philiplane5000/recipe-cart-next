@@ -160,8 +160,8 @@ export function toRecipeInput(values: RecipeFormValues): RecipeInput {
     name: values.name.trim(),
     description: values.description.trim(),
     servings: Number(values.servings),
-    // No visibility control yet — there's no auth or per-user ownership, so
-    // 'public' would be meaningless. See docs/create-recipe-form.md §11.
+    // No visibility control yet, because recipes have no owner. That's steps 6 and 7 in
+    // docs/authentication.md §8.
     visibility: 'private',
     ingredients,
     steps,
@@ -190,6 +190,8 @@ export type CreateRecipeState = {
   errors: Record<string, string>;
   /** Form-level message for the banner. */
   formError?: string;
+  /** Signing in again is what will fix it, so the banner offers a link. */
+  needsSignIn?: boolean;
 };
 
 export const CREATE_RECIPE_INITIAL_STATE: CreateRecipeState = { errors: {} };

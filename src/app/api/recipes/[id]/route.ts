@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { fetchById, deleteById } from '@/lib/db/recipes';
+import { serverError } from '@/lib/serverError';
 
 /**
  * A malformed id is the caller's mistake (400). Checked here, before the database
@@ -30,11 +31,7 @@ export async function GET(
 
     return Response.json(recipe);
   } catch (reason) {
-    const message =
-      reason instanceof Error ? reason.message : 'Unexpected error';
-    console.error(message);
-
-    return Response.json({ error: message }, { status: 500 });
+    return serverError(reason);
   }
 }
 
@@ -59,10 +56,6 @@ export async function DELETE(
 
     return new Response(null, { status: 204 });
   } catch (reason) {
-    const message =
-      reason instanceof Error ? reason.message : 'Unexpected error';
-    console.error(message);
-
-    return Response.json({ error: message }, { status: 500 });
+    return serverError(reason);
   }
 }

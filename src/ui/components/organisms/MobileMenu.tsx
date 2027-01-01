@@ -11,6 +11,7 @@ import {
 } from 'react-aria-components';
 import { Button } from '@/ui/components/atoms/Button';
 import { MobileNavLink } from '@/ui/components/atoms/MobileNavLink';
+import { AccountButton } from '@/ui/components/molecules/AccountButton';
 import { navLinks } from '@/ui/navLinks';
 
 /** `--breakpoint-md` in globals.css, which Tailwind doesn't expose to JS. */
@@ -29,7 +30,7 @@ const iconButton =
  * React Aria handles Escape, the focus trap, scroll locking and returning focus to
  * the hamburger.
  */
-export function MobileMenu() {
+export function MobileMenu({ isSignedIn }: { isSignedIn: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
@@ -98,7 +99,13 @@ export function MobileMenu() {
                     ))}
                   </ul>
                 </nav>
-                {/* Settings/profile goes here, pinned to the bottom (mt-auto). */}
+                {/* Settings/profile goes here too, pinned to the bottom (mt-auto). */}
+                <div className="mt-auto shrink-0 border-t border-neutral-200 p-4">
+                  <AccountButton
+                    isSignedIn={isSignedIn}
+                    className="h-12 w-full"
+                  />
+                </div>
               </>
             )}
           </Dialog>
