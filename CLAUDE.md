@@ -106,7 +106,14 @@ A `ClientProviders` wrapper in `src/app/provider.tsx` holds the I18n context. Th
 
 These files belong to their generators and are excluded from Prettier. Change them by regenerating, never by editing, or the next regeneration silently reverts the edit:
 
-- `.claude/commands/opsx/`, `.claude/skills/openspec-*/` → `openspec update`
 - `.claude/skills/redocly-*/` → `npx redocly skills --agent claude` (rerun after upgrading `@redocly/cli`)
 
-To change how OpenSpec behaves in this project, edit `openspec/config.yaml` instead.
+The OpenSpec skills (`/openspec`, `/openspec-propose`, …) are not in this repo. They are installed once per machine:
+
+```bash
+npm i -g @fission-ai/openspec
+openspec init --scope global --tools claude   # first time on a machine
+openspec update                               # after upgrading the CLI
+```
+
+To change how OpenSpec behaves in this project, edit `openspec/config.yaml`, never the installed skills.
