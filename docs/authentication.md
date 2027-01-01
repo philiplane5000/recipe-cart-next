@@ -204,6 +204,41 @@ sequenceDiagram
     A-->>B: The create page
 ```
 
+### What `state`, `nonce` and `code_verifier` each prove
+
+The same sign-in, following only these three values. `startLogin` and `finishLogin` are in
+`src/lib/auth/oidc.ts`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor B as Browser
+    participant A as Our server
+    participant C as Cognito
+
+    Note over A: startLogin<br/>Generate random state,<br/>nonce, code_verifier<br/>code_challenge =<br/>hash of code_verifier
+    A-->>B: Login cookie: state, nonce, code_verifier<br/>Redirect URL: state, nonce, code_challenge
+    B->>C: GET /oauth2/authorize<br/>state, nonce, code_challenge
+    Note over C: The person signs in<br/>Keep nonce and<br/>code_challenge<br/>with the code
+    C-->>B: Redirect to our callback<br/>code, state
+    B->>A: GET /auth/callback<br/>URL: code, state<br/>Login cookie: state, nonce, code_verifier
+    Note over A: finishLogin, check 1<br/>state in URL =<br/>state in cookie?
+    A->>C: POST /oauth2/token (server to server)<br/>code, code_verifier, client secret
+    Note over C: Check 2<br/>hash of code_verifier<br/>= code_challenge?
+    C-->>A: ID token, with nonce inside
+    Note over A: finishLogin, check 3<br/>Signature, issuer,<br/>audience, expiry valid?<br/>nonce in ID token =<br/>nonce in cookie?
+    A-->>B: Set the session cookie<br/>Clear the login cookie
+```
+
+The hash is `base64url(SHA-256(code_verifier))`. If any check fails, the sign-in stops
+and the browser goes to the error page.
+
+| Value           | Checked by | Proves                                                   | Hashed?                                      |
+| --------------- | ---------- | -------------------------------------------------------- | -------------------------------------------- |
+| `state`         | Our server | The browser coming back is the one we sent               | No                                           |
+| `code_verifier` | Cognito    | The code is being used by whoever started this sign-in   | Yes. Cognito sees only the hash until step 5 |
+| `nonce`         | Our server | The ID token was issued for this sign-in, and not reused | No                                           |
+
 ### Staying signed in
 
 With no Cognito tokens to refresh, "refresh" means extending our own session. Two requests
