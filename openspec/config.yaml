@@ -1,4 +1,8 @@
 schema: spec-driven
+context: |
+  Before planning a change that touches sign-in, sessions, or who may see or change
+  something, read docs/authentication.md. Follow its decisions, or say in the proposal
+  which one you would change and why. Include a task to update it.
 
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
