@@ -706,8 +706,11 @@ upgrades it.
 
 ### Next: recipe owners
 
-**Do step 6 before step 7, image uploads or putting the app online, including the dev site for test
-users.** Until then, anyone who can reach the app can create or delete any recipe through
+The order is ownership, editing, then images. **Steps 6 and 7 are one OpenSpec change,
+`recipe-ownership`**, in `openspec/changes/`. Editing and images will be a change each.
+
+**Do step 6 before anything else here, and before putting the app online, including the dev site for
+test users.** Until then, anyone who can reach the app can create or delete any recipe through
 `/api/recipes`, and everyone can see private ones.
 
 - [ ] **Step 6. Recipe ownership**
@@ -718,15 +721,30 @@ users.** Until then, anyone who can reach the app can create or delete any recip
         [Protecting things](#protecting-things)
   - [ ] Let only the owner delete a recipe, by putting `contributorId` in the database query
   - [ ] Hide other people's private recipes from the home page, `/recipes/{id}` and both `GET` routes
-  - [ ] Decide what to do with recipes that have no owner. The seeded ones are public. Any saved with
-        the form before this step are private, so nobody would see them
+  - [ ] Require an owner in the JSON schema, so that MongoDB refuses a recipe without one. The seed
+        script becomes local only and gives its recipes to the local user. Recipes for the online
+        site are created by hand
+  - [ ] Welcome people on the home page when there are no recipes to show
   - [ ] Update the OpenAPI spec, the Postman collection, the seed script, and the OpenSpec requirement
         that access doesn't depend on visibility (`openspec/specs/recipe-detail-page/spec.md`)
   - [ ] _Done when_ tests show that one user can't read, change or delete another's private recipe
 - [ ] **Step 7. Public or private**
   - [ ] Let people choose on the create form, with the `RadioGroup` that's waiting for this. Today
         `toRecipeInput` makes every recipe private
-- [ ] **Image uploads to S3.** §6 has the design
+- [ ] **Editing a recipe.** Before image uploads, so that the photo field is built once for both forms
+  - [ ] `/recipes/{id}/edit`, linked from the recipe's page for its owner only. Signed-out people sign
+        in first, and anyone else gets a `404`
+  - [ ] Reuse `CreateRecipeForm`, passing it an `updateRecipe` action. Ingredients, steps, tags and
+        times can only start blank today, so each needs starting values
+  - [ ] Saving checks the session, puts `contributorId` in the update's query, and returns to the
+        recipe's page
+  - [ ] Clearing an optional field removes it from the database. Fields that the form doesn't show,
+        such as the image, owner and creation date, are kept
+  - [ ] If two tabs edit the same recipe, the last save wins
+  - [ ] A delete button, with a confirmation
+  - [ ] Must be done before the app goes online, because it's the only way to make a public recipe
+        private again
+- [ ] **Image uploads to S3.** §6 has the design. Adding, replacing and removing a photo, on both forms
 
 ### Later: going online
 
