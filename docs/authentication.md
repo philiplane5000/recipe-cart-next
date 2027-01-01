@@ -260,7 +260,7 @@ sequenceDiagram
         end
         A-->>B: The page
     else Missing or expired
-        A-->>B: Page: redirect to login. Form: an error message. API (step 6): 401
+        A-->>B: Page: redirect to login. Form: an error message. API: 401
     end
 ```
 
@@ -404,11 +404,11 @@ still produce one user.
 
 ### Protecting things
 
-| To protect                                   | Do this                                                                                                                                                   | Example                     |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| A page                                       | Start it with `await requireUser('/its-path')`, and add the path to `matcher` in `src/proxy.ts`                                                           | `src/app/create/page.tsx`   |
-| A Server Action                              | Call `getSession()`. If it returns null, return an error and don't redirect, so the form keeps what was typed                                             | `src/app/create/actions.ts` |
-| A Route Handler, such as those under `/api/` | If it changes anything, call `isSameOrigin(request)` first and answer `403` if that's false. Then call `getSession()` and answer `401` if it returns null | Comes with step 6           |
+| To protect                                   | Do this                                                                                                                                             | Example                        |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| A page                                       | Start it with `await requireUser('/its-path')`, and add the path to `matcher` in `src/proxy.ts`                                                     | `src/app/create/page.tsx`      |
+| A Server Action                              | Call `getSession()`. If it returns null, return an error and don't redirect, so the form keeps what was typed                                       | `src/app/create/actions.ts`    |
+| A Route Handler, such as those under `/api/` | If it changes anything, start with `requireApiSession(request)`, inside the `try`. It answers `403` to other sites and `401` if nobody is signed in | `src/app/api/recipes/route.ts` |
 
 **Each one has to check for itself.** A page's check doesn't cover its Server Action, because
 anyone can call that directly.
@@ -425,18 +425,24 @@ header does look the session up, with `looksSignedIn()`, but only to choose betw
 
 ### Who can do what to a recipe
 
-This is the design for step 6. Today, only the create form needs sign-in.
-
 | Action           | Signed out      | Signed in, not the owner | Owner |
 | ---------------- | --------------- | ------------------------ | ----- |
 | Read, if public  | Yes             | Yes                      | Yes   |
 | Read, if private | `404`           | `404`                    | Yes   |
 | Create           | Login, or `401` | Yes, and becomes owner   | n/a   |
-| Change or delete | `401`           | `404`                    | Yes   |
+| Delete           | `401`           | `404`                    | Yes   |
+
+Changing a recipe will work like deleting it, once there's an edit page.
 
 Ownership is part of the database query itself (`{ _id, contributorId: userId }`), so
 there's no separate check to forget. The answer is `404` instead of `403`, so nobody can
 find out that a private recipe exists.
+
+- **To read recipes, use `listVisible()` or `getRecipe()`.** They're the only reads, and neither
+  returns the owner. A private recipe that someone can see is always their own.
+- **MongoDB refuses a recipe without an owner**, because the JSON schema requires `contributorId`.
+- **If the session can't be looked up,** public recipes still show. A private one is an error, not a
+  `404`, which would tell its owner that it's gone.
 
 ### Requests from other sites (CSRF)
 
@@ -446,8 +452,8 @@ host for Server Actions, but **Route Handlers have no built-in protection**. Our
 `Sec-Fetch-Site` must be `same-origin`. If a browser doesn't send that header, `Origin`
 must match our URL. If both are missing, the request gets a `403`.
 
-That guard is `isSameOrigin()`, and only `/auth/logout` uses it so far. Once the `/api/` routes do,
-in step 6, Postman will need to send an `Origin` header.
+That guard is `isSameOrigin()`. `/auth/logout` uses it directly, and the `/api/` routes through
+`requireApiSession()`. Postman isn't a browser, so its requests send an `Origin` header.
 
 ### Deleting an account
 
@@ -704,33 +710,23 @@ upgrades it.
   - [x] A failed save keeps everything that was typed. If the session has ended, the message links to
         sign-in in a new tab
 
-### Next: recipe owners
+### Recipes: owners, editing and images
 
 The order is ownership, editing, then images. **Steps 6 and 7 are one OpenSpec change,
 `recipe-ownership`**, in `openspec/changes/`. Editing and images will be a change each.
 
-**Do step 6 before anything else here, and before putting the app online, including the dev site for
-test users.** Until then, anyone who can reach the app can create or delete any recipe through
-`/api/recipes`, and everyone can see private ones.
+**Editing has to be done before the app goes online**, including the dev site for test users. Until
+then, someone who makes a recipe public by mistake can't undo it.
 
-- [ ] **Step 6. Recipe ownership**
-  - [ ] Have `submit()` store the session's `userId` as `contributorId`, an `ObjectId`. Today it's an
-        optional string that API callers can make up. Change the type, the JSON schema and
-        `normalize.ts` to match
-  - [ ] Protect `POST /api/recipes` and `DELETE /api/recipes/{id}`, as in
-        [Protecting things](#protecting-things)
-  - [ ] Let only the owner delete a recipe, by putting `contributorId` in the database query
-  - [ ] Hide other people's private recipes from the home page, `/recipes/{id}` and both `GET` routes
-  - [ ] Require an owner in the JSON schema, so that MongoDB refuses a recipe without one. The seed
-        script becomes local only and gives its recipes to the local user. Recipes for the online
-        site are created by hand
-  - [ ] Welcome people on the home page when there are no recipes to show
-  - [ ] Update the OpenAPI spec, the Postman collection, the seed script, and the OpenSpec requirement
-        that access doesn't depend on visibility (`openspec/specs/recipe-detail-page/spec.md`)
-  - [ ] _Done when_ tests show that one user can't read, change or delete another's private recipe
-- [ ] **Step 7. Public or private**
-  - [ ] Let people choose on the create form, with the `RadioGroup` that's waiting for this. Today
-        `toRecipeInput` makes every recipe private
+- [x] **Step 6. Recipe ownership**
+  - [x] Every recipe belongs to whoever saved it. The owner comes from the session, never the request
+  - [x] Creating and deleting through `/api/recipes` needs a session, and only the owner can delete
+  - [x] Other people's private recipes are hidden on the home page, on `/recipes/{id}` and in the API
+  - [x] The home page welcomes people when there are no recipes to show
+  - [x] The seed script runs only against a local database. Recipes for the online site are created by
+        hand
+- [x] **Step 7. Public or private**
+  - [x] People choose on the create form, which starts on private. Their private recipes have a badge
 - [ ] **Editing a recipe.** Before image uploads, so that the photo field is built once for both forms
   - [ ] `/recipes/{id}/edit`, linked from the recipe's page for its owner only. Signed-out people sign
         in first, and anyone else gets a `404`
@@ -809,7 +805,8 @@ and never contact Cognito.
 
 - [x] **Small pieces:** `returnTo`, the cross-site guard, cookies, the redirect in `proxy.ts` and
       what gets logged
-- [x] **Database:** sessions and simultaneous first logins. Ownership comes with step 6
+- [x] **Database:** sessions, simultaneous first logins, and who can find or delete which recipe
+- [x] **Recipes API:** two users, signed-out visitors, other sites, and a failed session lookup
 - [x] **Protocol,** with a stand-in for Cognito: wrong signature, issuer, audience, `nonce`, `state`,
       expiry and `token_use`
 - [x] **Saving a recipe** with no session, an expired one and a made-up one

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets people sign up, sign in and sign out through Amazon Cognito, and keeps them signed in with a session of the app's own. Defines which parts of the app need a signed-in person, and what sign-in must never store, log or allow. It does not cover the `/api/recipes` routes, which don't check who is calling, or what a signed-in person may do to a particular recipe. `docs/authentication.md` explains the design and the reasons behind it.
+Lets people sign up, sign in and sign out through Amazon Cognito, and keeps them signed in with a session of the app's own. Defines which parts of the app need a signed-in person, and what sign-in must never store, log or allow. It does not cover who may see, create or delete recipes, which `recipe-access` does. `docs/authentication.md` explains the design and the reasons behind it.
 
 ## Requirements
 

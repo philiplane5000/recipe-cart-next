@@ -55,7 +55,9 @@ The MongoDB connection (`src/lib/db/client/`) is one client per server process, 
 
 Sign-in uses Amazon Cognito's managed login and our own sessions in MongoDB. `docs/authentication.md` has the design and the remaining steps. The flow is `src/app/auth/login` → Cognito → `src/app/auth/callback`, and everything that talks to Cognito is in `src/lib/auth/oidc.ts`. Signing out is a POST to `src/app/auth/logout`.
 
-To protect a page, call `requireUser()` from `src/lib/auth/session.ts` and add its path to `src/proxy.ts`, which is only a shortcut. Server Actions and Route Handlers each check `getSession()` themselves, because a page's check doesn't cover them. `looksSignedIn()` is only for choosing what to show. A Route Handler that changes something for a signed-in person must check `isSameOrigin()` first, because Next.js only does that for Server Actions.
+To protect a page, call `requireUser()` from `src/lib/auth/session.ts` and add its path to `src/proxy.ts`, which is only a shortcut. Server Actions and Route Handlers each check `getSession()` themselves, because a page's check doesn't cover them. `looksSignedIn()` is only for choosing what to show. A Route Handler that changes something for a signed-in person must start with `requireApiSession()` from `src/lib/auth/apiSession.ts`, which also refuses requests from other sites. Next.js only does that for Server Actions.
+
+Every recipe has an owner (`contributorId`, the session's `userId`), and private ones are only for their owner. Read recipes through `listVisible()` in `src/lib/db/recipes/` or `getRecipe()` in `src/lib/recipes.ts`, and put the owner in the query of anything that changes one. Never return `contributorId` to a page or API caller.
 
 Never log an error from `openid-client`: it carries the ID token's contents, which can include an email address. Use `reasonCode()` and `logAuthEvent()` from `src/lib/auth/log.ts`.
 
