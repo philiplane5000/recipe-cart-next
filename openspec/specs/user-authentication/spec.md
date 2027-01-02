@@ -22,7 +22,7 @@ The system SHALL show the create page at `/create` only to someone with a curren
 
 #### Scenario: Public pages stay public
 
-- **WHEN** someone without a session opens the home page or a recipe page
+- **WHEN** someone without a session opens the home page or the page of a public recipe
 - **THEN** the page is shown without asking them to sign in
 
 ### Requirement: Saving from the create page checks the session again
