@@ -14,11 +14,17 @@ info:
       trimmed, blank optional entries are dropped, `preparationTimes.total` is
       derived from `prep + cook`, and `visibility` defaults to `"private"`). See
       the `createRecipe` operation for the exact rules.
-    - `_id`, `createdAt`, and `schemaVersion` are **server-owned**. A create
-      request may include them, but the server discards them.
+    - Every recipe belongs to the person who created it. Reading is open to
+      everyone, but a private recipe is returned only to its owner. Anyone else
+      gets the same `404` as for a recipe that doesn't exist.
+    - Creating and deleting need a signed-in person, and a request that comes
+      from the app itself. See the `session` security scheme.
+    - `_id`, `createdAt`, `schemaVersion` and `contributorId` (the owner) are
+      **server-owned**. A create request may include them, but the server
+      discards them. The owner is never returned.
     - All `{id}` path parameters are 24-character MongoDB ObjectId hex strings.
 
-security: [] # the BFF has no authentication yet
+security: [] # reading is open to everyone; operations that need a session say so
 
 servers:
   - url: 'http://localhost:3000'
@@ -63,7 +69,12 @@ paths:
     get:
       operationId: listRecipes
       summary: List Recipes
-      description: Returns every recipe document in the collection as an array.
+      description: |-
+        Returns every public recipe, plus the caller's own private ones if they're
+        signed in. If the session can't be looked up, it returns only public ones.
+      security:
+        - {}
+        - session: []
       tags:
         - Recipes
       responses:
@@ -86,7 +97,7 @@ paths:
       operationId: createRecipe
       summary: Create Recipe
       description: |-
-        Inserts a new recipe into the collection after server-side normalisation.
+        Creates a recipe that belongs to the caller, after server-side normalisation.
 
         **Normalisation applied before the MongoDB schema validator runs**
         (`src/models/recipe/normalize.ts`):
@@ -97,11 +108,11 @@ paths:
         - `steps` entries are trimmed and blank entries are dropped.
         - `tags` entries are trimmed and blank entries are dropped. If no tags
           remain, the `tags` key is removed.
-        - `contributorId` is trimmed and omitted when blank.
         - `preparationTimes.total` is set to `prep + cook`, replacing any value
           sent, when both `prep` and `cook` are numbers.
         - `visibility` defaults to `"private"` when absent or `null`.
-        - `_id`, `createdAt`, and `schemaVersion` are discarded; the server sets them.
+        - `_id`, `createdAt`, `schemaVersion` and `contributorId` are discarded; the
+          server sets them. The owner is always the caller.
         - `image` and `nutrition` are passed through unchanged (`image.url` and
           `image.key` are **not** trimmed).
         - Values of the wrong type are passed through unchanged so the validator
@@ -112,6 +123,8 @@ paths:
         of range). The `details` array names the failing rules.
       tags:
         - Recipes
+      security:
+        - session: []
       requestBody:
         required: true
         content:
@@ -184,6 +197,22 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: Request body must be valid JSON
+        '401':
+          description: Nobody is signed in, or the session has ended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Sign in first
+        '403':
+          description: The request didn't come from the app itself. Checked before anything else
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: This request must come from the app itself
         '422':
           description: Document failed MongoDB schema validation
           content:
@@ -216,7 +245,11 @@ paths:
     get:
       operationId: getRecipeById
       summary: Get Recipe by ID
-      description: Returns a single recipe document identified by its MongoDB ObjectId.
+      description: |-
+        Returns a recipe if it's public or belongs to the caller.
+      security:
+        - {}
+        - session: []
       tags:
         - Recipes
       responses:
@@ -227,7 +260,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/RecipeDocument'
         '404':
-          description: No recipe with that ObjectId exists
+          description: No such recipe, or it's someone else's private one. The answer is the same
           content:
             application/json:
               schema:
@@ -252,14 +285,16 @@ paths:
     delete:
       operationId: deleteRecipeById
       summary: Delete Recipe
-      description: Permanently removes a recipe by its MongoDB ObjectId. Returns no body on success.
+      description: Permanently removes one of the caller's own recipes. Returns no body on success.
+      security:
+        - session: []
       tags:
         - Recipes
       responses:
         '204':
           description: Recipe deleted — no response body
         '404':
-          description: No recipe with that ObjectId exists
+          description: No such recipe, or it's someone else's. The answer is the same
           content:
             application/json:
               schema:
@@ -274,6 +309,22 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: 'Invalid recipe id: not-an-id'
+        '401':
+          description: Nobody is signed in, or the session has ended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Sign in first
+        '403':
+          description: The request didn't come from the app itself. Checked before anything else
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: This request must come from the app itself
         '500':
           description: Unexpected server error (e.g. the database is unreachable)
           content:
@@ -282,6 +333,19 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: session
+      description: |-
+        The cookie set by signing in at `/auth/login`. Over HTTPS it's named
+        `__Host-session`. Treat its value like a password.
+
+        Requests that change something must also come from the app itself: browsers
+        say so with `Sec-Fetch-Site: same-origin`. Other clients have to send an
+        `Origin` header that matches the app's address. Without either, the answer
+        is `403`.
   schemas:
     # -------------------------------------------------------------------------
     # Utility / response envelopes
@@ -479,8 +543,8 @@ components:
       additionalProperties: false
       description: |-
         Recipe body for `POST /api/recipes`. Server-owned fields (`_id`,
-        `createdAt`, `schemaVersion`) are accepted but discarded. Any other
-        unknown field is rejected with a `422`.
+        `createdAt`, `schemaVersion`, `contributorId`) are accepted but discarded.
+        Any other unknown field is rejected with a `422`.
       properties:
         _id:
           description: Ignored. Discarded by the server, which assigns its own.
@@ -516,9 +580,7 @@ components:
             type: string
             minLength: 1
         contributorId:
-          type: string
-          minLength: 1
-          description: UUID of the contributing user
+          description: Ignored. Discarded by the server, which makes the caller the owner.
         image:
           $ref: '#/components/schemas/RecipeImage'
         nutrition:
@@ -543,7 +605,7 @@ components:
         - servings
         - steps
         - visibility
-      description: A recipe as stored in MongoDB, returned by GET endpoints.
+      description: A recipe as returned by GET endpoints. It's what MongoDB stores, without the owner.
       properties:
         _id:
           type: string
@@ -584,9 +646,6 @@ components:
           items:
             type: string
             minLength: 1
-        contributorId:
-          type: string
-          minLength: 1
         image:
           $ref: '#/components/schemas/RecipeImage'
         nutrition:

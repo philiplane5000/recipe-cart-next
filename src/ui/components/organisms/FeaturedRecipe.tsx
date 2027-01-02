@@ -4,10 +4,10 @@ import { ArrowRight } from 'lucide-react';
 import { Badge } from '@/ui/components/atoms/Badge';
 import { H1 } from '@/ui/components/atoms/H1';
 import { recipeImageUrl } from '@/models/recipe/image';
-import type { RecipeDocument } from '@/models/recipe';
+import type { VisibleRecipe } from '@/models/recipe';
 
 interface FeaturedRecipeProps {
-  recipe: RecipeDocument;
+  recipe: VisibleRecipe;
   badge?: string;
 }
 

@@ -86,12 +86,12 @@ export function normalizeRecipeBody(input: unknown): unknown {
   delete body._id;
   delete body.createdAt;
   delete body.schemaVersion;
+  delete body.contributorId;
 
   body.name = trimmed(body.name);
   body.description = trimmed(body.description);
 
-  // The only default: there is no visibility UI and no per-user ownership yet, so
-  // an omitted visibility means private rather than invalid.
+  // The only default: nobody should publish a recipe by leaving something out.
   if (body.visibility == null) body.visibility = 'private';
 
   if (Array.isArray(body.ingredients)) {
@@ -107,9 +107,6 @@ export function normalizeRecipeBody(input: unknown): unknown {
   if ('preparationTimes' in body) {
     body.preparationTimes = normalizePreparationTimes(body.preparationTimes);
   }
-
-  delete body.contributorId;
-  copyOptionalString(input, body, 'contributorId');
 
   return body;
 }

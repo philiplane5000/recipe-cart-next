@@ -1,5 +1,6 @@
 'use server';
 
+import type { ObjectId } from 'mongodb';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth/session';
@@ -17,7 +18,7 @@ import {
 } from '@/models/recipe/form';
 
 /**
- * Persists a signed-in person's recipe and redirects home.
+ * Persists a signed-in person's recipe and shows it to them.
  *
  * Signature and return shape follow React Aria's Forms guide for server functions:
  * `(prevState, formData)`, wired to `<Form action={formAction}>` through
@@ -53,8 +54,10 @@ export async function createRecipe(
   _prevState: CreateRecipeState,
   formData: FormData,
 ): Promise<CreateRecipeState> {
+  let recipeId: ObjectId;
   try {
-    if (!(await getSession())) {
+    const session = await getSession();
+    if (!session) {
       return {
         errors: {},
         formError:
@@ -62,7 +65,8 @@ export async function createRecipe(
         needsSignIn: true,
       };
     }
-    await submit(toRecipeInput(readRecipeForm(formData)));
+    const recipe = toRecipeInput(readRecipeForm(formData));
+    recipeId = (await submit(recipe, session.userId)).insertedId;
   } catch (reason) {
     console.error('createRecipe failed:', describeError(reason));
 
@@ -84,6 +88,5 @@ export async function createRecipe(
   }
 
   revalidatePath('/');
-  // TODO(follow-up): redirect to /recipes/<insertedId> once a detail page exists.
-  redirect('/');
+  redirect(`/recipes/${recipeId.toHexString()}`);
 }

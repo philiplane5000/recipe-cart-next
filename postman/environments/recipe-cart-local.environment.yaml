@@ -3,3 +3,9 @@ values:
   - key: base_url
     value: 'http://localhost:3000'
     description: Base URL for the Next.js dev server
+  - key: session_id
+    value: ''
+    description: >-
+      Sign in to the app, then copy the value of the `session` cookie from your
+      browser's developer tools. It works like a password, so set only the current
+      value, never the shared one, and never commit it

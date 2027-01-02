@@ -2,6 +2,10 @@ $kind: http-request
 method: GET
 url: '{{base_url}}/api/recipes'
 order: 1000
+headers:
+  - key: Cookie
+    value: 'session={{session_id}}'
+    description: Only needed for your own private recipes. See session_id in the environment
 scripts:
   - type: afterResponse
     language: text/javascript
@@ -18,5 +22,6 @@ scripts:
           pm.expect(recipe).to.have.property("_id");
           pm.expect(recipe).to.have.property("name");
           pm.expect(recipe).to.have.property("ingredients").that.is.an("array");
+          pm.expect(recipe).to.not.have.property("contributorId");
         });
       });

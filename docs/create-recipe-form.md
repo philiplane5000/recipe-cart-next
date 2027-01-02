@@ -45,12 +45,12 @@ flowchart TD
     S -- "session ended" --> N["return { formError, needsSignIn }"]
     S -- "signed in" --> E["readRecipeForm → toRecipeInput"]
     E --> F["coerce, trim, drop blanks, derive total"]
-    F --> G["submit(recipe)<br/>adds _id, createdAt, schemaVersion"]
+    F --> G["submit(recipe, session.userId)<br/>adds _id, contributorId, createdAt, schemaVersion"]
     G -- "connection / write error" --> H["return { formError } only"]
     G --> V{"MongoDB $jsonSchema<br/>strict · error — THE authority"}
     V -- "rejected (code 121)" --> R["describeDocumentValidationFailure()<br/>→ { path, message }[]"]
     R --> I["return { errors, formError }"]
-    V -- accepted --> W["revalidatePath('/')<br/>redirect('/')"]
+    V -- accepted --> W["revalidatePath('/')<br/>redirect to /recipes/{id}"]
     H --> X["The form keeps every value<br/>banner + per-field messages render"]
     I --> X
     N --> X
@@ -189,10 +189,11 @@ formData)` signature buys: `readRecipeForm` reads only the keys it knows, each w
 >   a `''` fallback, so a crafted payload cannot smuggle in a non-string. Widen
 >   `toRecipeInput`'s callers and it has to become defensive too.
 
-`normalizeRecipeBody` additionally strips `_id`, `createdAt` and `schemaVersion`:
-they are server-owned, and passing a caller's values through would only produce a
-confusing type error. `submit()` sets the latter two _after_ spreading the caller's
-object, so they cannot be overridden either way.
+`normalizeRecipeBody` additionally strips `_id`, `createdAt`, `schemaVersion` and
+`contributorId`: they are server-owned, and passing a caller's values through would only
+produce a confusing type error. `submit()` sets the latter three _after_ spreading the
+caller's object, so they cannot be overridden either way. The owner is a separate argument,
+which both callers take from the session.
 
 ### `additionalProperties: false` is the allowlist
 
@@ -217,7 +218,7 @@ not a source** — nothing ties them together automatically, so keep them in ste
 | fractional quantity allowed | `inputMode="decimal"` ⇒ `step="any"` | `["int","double"]`, no multipleOf |
 | ingredient name / step text | `isRequired` per row                 | `minLength: 1`                    |
 | ≥ 1 ingredient, ≥ 1 step    | one required row always rendered     | `minItems: 1`                     |
-| visibility enum             | n/a (hard-wired)                     | `enum` + default in shaping       |
+| visibility enum             | radio buttons, starting on private   | `enum` + default in shaping       |
 | no unknown fields           | n/a (fixed field set)                | `additionalProperties: false`     |
 
 > 🔒 **Keep the client at least as strict as the schema.** Then a user never hits a
@@ -286,7 +287,8 @@ for (let i = 0; formData.has(`ingredients.${i}.name`); i++) {
 | `steps.N`                                  | `steps[]`                           | Each row required; trimmed; blanks dropped.          |
 | `tags.N`                                   | `tags[]`                            | Blank rows dropped; key omitted when empty.          |
 | `nutrition.*` ×7                           | `nutrition.*`                       | Each independently optional.                         |
-| _(no input)_                               | `visibility`                        | Always `'private'`, until recipes have owners.       |
+| `visibility`                               | `visibility`                        | `private` or `public`. Missing means `private`.      |
+| _(no input)_                               | `contributorId`                     | The signed-in person, from the session.              |
 | _(no input)_                               | `schemaVersion`, `createdAt`, `_id` | Server-owned; `submit()` sets them after the spread. |
 
 Total minutes is **not a form value**. `PreparationTimesField` derives it for display
@@ -410,7 +412,7 @@ would defeat.
 | DB down / write error         | Banner: `Sorry, we couldn't save your recipe. Please try again.`                      | `createRecipe failed: …` |
 | Malformed JSON body           | `400` + `Request body must be valid JSON`                                             | —                        |
 | Session ended                 | Banner with a link that opens sign-in in a new tab                                    | —                        |
-| Success                       | Redirect to `/`                                                                       | —                        |
+| Success                       | The new recipe's page                                                                 | —                        |
 
 In every failure case the form keeps what was typed (§8).
 
@@ -441,9 +443,8 @@ bug to reconcile. From the API it is routine.
 6. **`preparationTimes` rules differ by path.** The form's fill-either logic always
    sends both `prep` and `cook`, and the schema `required`s all three — so an API
    client sending only `prep` gets a 422.
-7. **`visibility` has no UI.** Hard-wired to `'private'` in the shaping layer until recipes
-   have owners ([authentication.md §8](./authentication.md#8-whats-done-and-whats-left), steps 6
-   and 7). The `RadioGroup` atom is built and unused, waiting for it.
+7. **A saved recipe can't be changed**, including its visibility. An edit page comes next
+   ([authentication.md §8](./authentication.md#8-whats-done-and-whats-left)).
 8. **No image upload.** Optional in the schema, which validates it (`oneOf` upload |
    url), but nothing in the form emits it yet.
 9. **No browser tests yet.** `src/app/create/actions.test.ts` covers the action, the shaping
@@ -496,10 +497,12 @@ It also attaches the real validator and sends an empty form, and one with made-u
 never an unexpected throw: `readRecipeForm` reads only the keys it knows, each with a `''`
 fallback, which is what keeps `toRecipeInput` safe (§5).
 
-**The API path.** Needs the dev server:
+**The API path.** `src/app/api/recipes/recipes.test.ts` covers who can do what. By hand, it needs
+the dev server and the value of your `session` cookie, as below:
 
 ```bash
-post() { curl -s -X POST localhost:3000/api/recipes -H 'Content-Type: application/json' -d "$2" -w " [%{http_code}]\n"; }
+SESSION=<value>
+post() { curl -s -X POST localhost:3000/api/recipes -b "session=$SESSION" -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' -d "$2" -w " [%{http_code}]\n"; }
 post valid    '{"name":"T","description":"d","servings":2,"ingredients":[{"name":"x","quantity":1}],"steps":["s1"]}'
 post bad      '{"name":"","description":"d","servings":0,"ingredients":[{"name":"x","quantity":1}],"steps":["s1"]}'
 post unknown  '{"name":"T","description":"d","servings":2,"ingredients":[{"name":"x","quantity":1}],"steps":["s1"],"evil":"x"}'

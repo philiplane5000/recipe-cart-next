@@ -2,13 +2,15 @@ import {
   describeDocumentValidationFailure,
   toMessages,
 } from '@/lib/db/documentValidation';
-import { listAll, submit } from '@/lib/db/recipes';
+import { requireApiSession } from '@/lib/auth/apiSession';
+import { viewerId } from '@/lib/auth/session';
+import { listVisible, submit } from '@/lib/db/recipes';
 import { serverError } from '@/lib/serverError';
 import { normalizeRecipeBody } from '@/models/recipe/normalize';
 import type { RecipeInput } from '@/models/recipe';
 
 /**
- * Creates a new recipe in the recipes collection.
+ * Creates a recipe that belongs to the caller.
  *
  * The body is untrusted and `request.json()` is typed `any`, so it is never
  * believed: `normalizeRecipeBody` shapes it without judging it, and the
@@ -20,20 +22,23 @@ import type { RecipeInput } from '@/models/recipe';
  * is a 500.
  */
 export async function POST(request: Request) {
-  let body: unknown;
   try {
-    body = normalizeRecipeBody(await request.json());
-  } catch {
-    return Response.json(
-      { error: 'Request body must be valid JSON' },
-      { status: 400 },
-    );
-  }
+    const session = await requireApiSession(request);
+    if (session instanceof Response) return session;
 
-  try {
+    let body: unknown;
+    try {
+      body = normalizeRecipeBody(await request.json());
+    } catch {
+      return Response.json(
+        { error: 'Request body must be valid JSON' },
+        { status: 400 },
+      );
+    }
+
     // Cast, not trust: the collection validator is what actually checks this.
     // The cast keeps submit()'s signature honest for its other caller.
-    const result = await submit(body as RecipeInput);
+    const result = await submit(body as RecipeInput, session.userId);
     return Response.json({ id: result.insertedId }, { status: 201 });
   } catch (reason) {
     const issues = describeDocumentValidationFailure(reason);
@@ -48,12 +53,10 @@ export async function POST(request: Request) {
   }
 }
 
-/**
- * Lists all recipes in the recipes collection
- */
+/** Lists public recipes, plus the caller's own. */
 export async function GET() {
   try {
-    const result = await listAll();
+    const result = await listVisible(await viewerId());
     return Response.json(result);
   } catch (reason) {
     return serverError(reason);

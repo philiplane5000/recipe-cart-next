@@ -15,12 +15,13 @@ const context = testDatabase();
 beforeEach(() => jar.clear());
 afterEach(() => vi.restoreAllMocks());
 
+const userId = new ObjectId();
 const signIn = async (now?: Date) =>
-  jar.set('session', { value: await createSession(new ObjectId(), now) });
+  jar.set('session', { value: await createSession(userId, now) });
 
 const recipes = () => context.db.collection('recipes').find().toArray();
 
-function save() {
+function save(fields: Record<string, string> = {}) {
   const form = new FormData();
   form.set('name', 'Galette');
   form.set('description', 'Tomatoes in pastry');
@@ -28,17 +29,38 @@ function save() {
   form.set('ingredients.0.name', 'Tomatoes');
   form.set('ingredients.0.quantity', '6');
   form.set('steps.0', 'Bake it');
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
   return createRecipe(CREATE_RECIPE_INITIAL_STATE, form);
 }
 
-test('a signed-in person can save a recipe, and goes to the home page', async () => {
+test('a signed-in person can save a recipe, and goes to its page', async () => {
   await signIn();
 
-  await expect(save()).rejects.toMatchObject({
-    digest: expect.stringMatching(/^NEXT_REDIRECT;\w+;\/;/),
-  });
-  expect(await recipes()).toMatchObject([{ name: 'Galette', servings: 4 }]);
+  const redirected = await save().catch((signal) => signal.digest);
+  const [stored] = await recipes();
+  expect(redirected).toMatch(
+    new RegExp(`^NEXT_REDIRECT;\\w+;/recipes/${stored._id.toHexString()};`),
+  );
+  expect(await recipes()).toMatchObject([
+    { name: 'Galette', servings: 4, contributorId: userId },
+  ]);
 });
+
+test.each([
+  ['left out', {}, 'private'],
+  ['private', { visibility: 'private' }, 'private'],
+  ['public', { visibility: 'public' }, 'public'],
+])(
+  'with visibility %s, the recipe is stored as %3$s',
+  async (_, fields, stored) => {
+    await signIn();
+
+    await expect(save(fields)).rejects.toMatchObject({
+      digest: expect.stringContaining('NEXT_REDIRECT'),
+    });
+    expect(await recipes()).toMatchObject([{ visibility: stored }]);
+  },
+);
 
 test.each([
   ['nobody is signed in', () => {}],
@@ -56,34 +78,39 @@ test.each([
 });
 
 test.each([
-  ['an empty form', {}],
+  ['an empty form', {}, []],
   [
     'made-up fields',
     { __proto__: 'x', ingredients: 'not-an-array', evil: 'x', visibility: 'x' },
+    ['visibility'],
   ],
-])('%s comes back with a message for each field', async (_, fields) => {
-  await signIn();
-  await context.db.dropCollection('recipes');
-  await context.db.createCollection('recipes', { validator });
+])(
+  '%s comes back with a message for each field',
+  async (_, fields, alsoWrong) => {
+    await signIn();
+    await context.db.dropCollection('recipes');
+    await context.db.createCollection('recipes', { validator });
 
-  const form = new FormData();
-  for (const [name, value] of Object.entries(fields)) form.set(name, value);
-  const { errors, needsSignIn } = await createRecipe(
-    CREATE_RECIPE_INITIAL_STATE,
-    form,
-  );
+    const form = new FormData();
+    for (const [name, value] of Object.entries(fields)) form.set(name, value);
+    const { errors, needsSignIn } = await createRecipe(
+      CREATE_RECIPE_INITIAL_STATE,
+      form,
+    );
 
-  expect(Object.keys(errors).sort()).toEqual([
-    'description',
-    'ingredients',
-    'name',
-    'servings',
-    'steps',
-  ]);
-  expect(errors.servings).toBe('Servings must be at least 1.');
-  expect(needsSignIn).toBeUndefined();
-  expect(await recipes()).toEqual([]);
-});
+    expect(Object.keys(errors).sort()).toEqual([
+      'description',
+      'ingredients',
+      'name',
+      'servings',
+      'steps',
+      ...alsoWrong,
+    ]);
+    expect(errors.servings).toBe('Servings must be at least 1.');
+    expect(needsSignIn).toBeUndefined();
+    expect(await recipes()).toEqual([]);
+  },
+);
 
 test('a database failure isn’t mistaken for being signed out', async () => {
   await signIn();

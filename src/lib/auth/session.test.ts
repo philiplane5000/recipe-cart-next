@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import getMongoClient from '@/lib/db/client';
 import { createSession } from '@/lib/db/sessions';
 import { testDatabase } from '../../../test/database';
-import { getSession, looksSignedIn, requireUser } from './session';
+import { getSession, looksSignedIn, requireUser, viewerId } from './session';
 
 const jar = new Map<string, { value: string }>();
 vi.mock('next/headers', () => ({ cookies: async () => jar }));
@@ -57,5 +57,20 @@ test('a database failure only looks like being signed out', async () => {
   await expect(getSession()).rejects.toThrow('no database');
   await expect(requireUser('/create')).rejects.toThrow('no database');
   expect(await looksSignedIn()).toBe(false);
+  expect(log).toHaveBeenCalledOnce();
+});
+
+test('viewerId says who is asking, or null', async () => {
+  expect(await viewerId()).toBeNull();
+
+  const userId = new ObjectId();
+  jar.set('session', { value: await createSession(userId) });
+  expect(await viewerId()).toEqual(userId);
+
+  const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(await getMongoClient(), 'db').mockImplementation(() => {
+    throw new Error('no database');
+  });
+  expect(await viewerId()).toBeNull();
   expect(log).toHaveBeenCalledOnce();
 });

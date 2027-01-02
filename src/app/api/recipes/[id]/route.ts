@@ -1,60 +1,43 @@
 import { ObjectId } from 'mongodb';
-import { fetchById, deleteById } from '@/lib/db/recipes';
+import { requireApiSession } from '@/lib/auth/apiSession';
+import { deleteOwned } from '@/lib/db/recipes';
+import { getRecipe } from '@/lib/recipes';
 import { serverError } from '@/lib/serverError';
 
-/**
- * A malformed id is the caller's mistake (400). Checked here, before the database
- * call, so the catch blocks below only ever see server failures (500) — otherwise
- * an outage would be reported as a bad id.
- */
+type Context = { params: Promise<{ id: string }> };
+
+/** A malformed id is the caller's mistake, so it's a 400 and not a 404. */
 const invalidId = (id: string) =>
   Response.json({ error: `Invalid recipe id: ${id}` }, { status: 400 });
 
-/**
- * Returns a single recipe by its MongoDB document ID
- * @param _request
- * @param params
- */
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+/** The same answer whether a recipe doesn't exist or isn't theirs, so it gives nothing away. */
+const notFound = () =>
+  Response.json({ error: 'Recipe not found' }, { status: 404 });
+
+/** Returns a recipe that is public or belongs to the caller. */
+export async function GET(_request: Request, { params }: Context) {
   const { id } = await params;
   if (!ObjectId.isValid(id)) return invalidId(id);
 
   try {
-    const recipe = await fetchById(id);
-
-    if (!recipe) {
-      return Response.json({ error: 'Recipe not found' }, { status: 404 });
-    }
-
-    return Response.json(recipe);
+    const recipe = await getRecipe(id);
+    return recipe ? Response.json(recipe) : notFound();
   } catch (reason) {
     return serverError(reason);
   }
 }
 
-/**
- * Deletes a single recipe by its MongoDB document ID
- * @param _request
- * @param params
- */
-export async function DELETE(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const { id } = await params;
-  if (!ObjectId.isValid(id)) return invalidId(id);
-
+/** Deletes one of the caller's own recipes. */
+export async function DELETE(request: Request, { params }: Context) {
   try {
-    const deleted = await deleteById(id);
+    const session = await requireApiSession(request);
+    if (session instanceof Response) return session;
 
-    if (!deleted) {
-      return Response.json({ error: 'Recipe not found' }, { status: 404 });
-    }
+    const { id } = await params;
+    if (!ObjectId.isValid(id)) return invalidId(id);
 
-    return new Response(null, { status: 204 });
+    const deleted = await deleteOwned(new ObjectId(id), session.userId);
+    return deleted ? new Response(null, { status: 204 }) : notFound();
   } catch (reason) {
     return serverError(reason);
   }

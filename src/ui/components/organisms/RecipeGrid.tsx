@@ -1,8 +1,8 @@
 import { RecipeCard } from '@/ui/components/molecules/RecipeCard';
-import type { RecipeDocument } from '@/models/recipe';
+import type { VisibleRecipe } from '@/models/recipe';
 
 interface RecipeGridProps {
-  recipes: RecipeDocument[];
+  recipes: VisibleRecipe[];
 }
 
 /**

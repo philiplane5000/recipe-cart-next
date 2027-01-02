@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets people sign up, sign in and sign out through Amazon Cognito, and keeps them signed in with a session of the app's own. Defines which parts of the app need a signed-in person, and what sign-in must never store, log or allow. It does not cover the `/api/recipes` routes, which don't check who is calling, or what a signed-in person may do to a particular recipe. `docs/authentication.md` explains the design and the reasons behind it.
+Lets people sign up, sign in and sign out through Amazon Cognito, and keeps them signed in with a session of the app's own. Defines which parts of the app need a signed-in person, and what sign-in must never store, log or allow. It does not cover who may see, create or delete recipes, which `recipe-access` does. `docs/authentication.md` explains the design and the reasons behind it.
 
 ## Requirements
 
@@ -22,7 +22,7 @@ The system SHALL show the create page at `/create` only to someone with a curren
 
 #### Scenario: Public pages stay public
 
-- **WHEN** someone without a session opens the home page or a recipe page
+- **WHEN** someone without a session opens the home page or the page of a public recipe
 - **THEN** the page is shown without asking them to sign in
 
 ### Requirement: Saving from the create page checks the session again

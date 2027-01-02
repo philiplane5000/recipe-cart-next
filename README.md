@@ -54,6 +54,18 @@ cp .env.local.example .env.local
 # Edit .env.local with your MongoDB connection string and credentials
 ```
 
+### Sample Recipes
+
+Sign in to the app once, then run `npm run seed`. It **replaces every recipe** with 11 samples that belong to you, and only runs against a database on your own machine.
+
+If your local recipes were saved before recipes had owners, `npm run dev` warns that they would fail the schema, and new recipes can't be saved. Replace them once:
+
+```bash
+npm run db:validator -- --force # install the new rules anyway
+npm run seed
+npm run db:validator            # should say that 0 would fail
+```
+
 ## AI-Assisted Development
 
 We encourage using [OpenSpec](https://github.com/Fission-AI/OpenSpec) when you build features with an AI coding agent. You agree on what to build before any code is written, and the specs stay in [`openspec/`](openspec/) as a record of how the app should behave.
@@ -139,7 +151,7 @@ interface Recipe {
   schemaVersion: number;
   servings: number;
   steps: string[];
-  contributorId?: string;
+  contributorId: ObjectId; // the recipe's owner
   imageKey?: string;
   nutrition?: NutritionInfo;
   preparationTimes?: {
@@ -156,12 +168,12 @@ interface Recipe {
 ### Recipe Management
 
 ```
-GET    /api/recipes              # Get all user recipes
-POST   /api/recipe               # Create new recipe
-GET    /api/recipes/:id          # Get specific recipe
-PUT    /api/recipes/:id          # Update recipe
-DELETE /api/recipes/:id          # Delete recipe
-POST   /api/recipes/import       # Import recipe from URL
+GET    /api/recipes              # Get public recipes, plus your own
+POST   /api/recipes              # Create a recipe (signed in)
+GET    /api/recipes/:id          # Get a public recipe, or your own
+PUT    /api/recipes/:id          # Update recipe (planned)
+DELETE /api/recipes/:id          # Delete your own recipe
+POST   /api/recipes/import       # Import recipe from URL (planned)
 ```
 
 ## Development Roadmap
